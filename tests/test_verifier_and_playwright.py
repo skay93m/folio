@@ -42,13 +42,20 @@ def test_playwright_two_doors_dialog_and_study_primitives(page: Page):
         page.get_by_role("button", name="Close Session tools").focus()
         page.keyboard.press("Shift+Tab")
         assert page.get_by_role("dialog").evaluate("el => el.contains(document.activeElement)")
+        assert page.get_by_role("link", name="Lessons and reference").evaluate(
+            "el => el === document.activeElement"
+        )
+        page.keyboard.press("Tab")
+        assert page.get_by_role("button", name="Close Session tools").evaluate(
+            "el => el === document.activeElement"
+        )
         page.keyboard.press("Escape")
         assert not page.get_by_role("dialog").is_visible()
         assert trigger.evaluate("el => el === document.activeElement")
         trigger.click()
         page.get_by_role("button", name="Close Session tools").click()
         assert not page.get_by_role("dialog").is_visible()
-        page.get_by_role("button", name="Dark theme", exact=True).click()
+        page.get_by_role("button", name="Switch to dark theme", exact=True).click()
         assert page.locator("html").get_attribute("data-bs-theme") == "dark"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 

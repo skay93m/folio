@@ -14,6 +14,29 @@
     }
   });
 
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Tab") return;
+    var dialog = event.target.closest("dialog.sk-dialog[open]");
+    if (!dialog) return;
+    var controls = Array.from(dialog.querySelectorAll(
+      "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]"
+    )).filter(function (control) {
+      return control.tabIndex >= 0 && !control.matches(":disabled") &&
+        !control.closest("[inert]") && control.getClientRects().length > 0 &&
+        getComputedStyle(control).visibility === "visible";
+    });
+    var first = controls[0];
+    var last = controls[controls.length - 1];
+    // Wrap at both ends so Tab never moves focus into the browser chrome.
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
   var root = document.documentElement;
   var params = new URLSearchParams(window.location.search);
   var requestedTheme = params.get("theme");

@@ -19,9 +19,10 @@ and `dialogs=(Dialog("session-tools", "Session tools", "app/session_tools.html")
 Import these contracts from `folio`. Dialog IDs must be unique and every header
 trigger must reference a declared dialog.
 
-The reusable `folio/includes/dialog.html` template uses native modal focus
-containment, Escape dismissal and an explicit close button. `folio.js` opens it
-with `showModal()`. The consumer content template receives the rendering context
+The reusable `folio/includes/dialog.html` template uses native modal semantics,
+Escape dismissal and an explicit close button. `folio.js` opens it with
+`showModal()` and wraps Tab and Shift+Tab between its visible, enabled controls.
+The consumer content template receives the rendering context
 and owns context selection, secondary links, CSRF-protected forms and sync state.
 Folio provides no persistence or synchronisation behaviour. For partial updates,
 retain the page header and replace the Launchpad region containing its dialogs.
