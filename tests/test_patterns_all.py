@@ -37,6 +37,30 @@ from folio.fixtures import PATTERN_KEYS, get_pattern_page
 from folio.navigation import resolve_pattern_key
 
 
+def test_study_markup_retrieval_and_tutorial_turns():
+    page = Reading(eyebrow="Lesson", title="Retrieval practice", meta=(),
+                   study_markdown='sk: My <script>claim</script>\n\n> [!tutor]\n> What evidence supports it?\n\n```quiz\nWhat is two plus two?\n---\nFour.\n```')
+    for html in (folio.render_static(page), folio.render(RequestFactory().get("/"), page).content.decode()):
+        assert 'class="sk-learner-turn"' in html
+        assert 'class="sk-tutor-callout"' in html
+        assert '<legend>What is two plus two?</legend>' in html
+        assert '<summary>Reveal answer</summary>' in html
+        assert 'Four.' in html
+        assert '&lt;script&gt;' in html
+        assert '<script>claim' not in html
+    with pytest.raises(ValueError, match="quiz"):
+        replace(page, study_markdown="```quiz\nMissing answer\n```")
+
+
+@pytest.mark.parametrize("source", [
+    "```quiz\nQuestion\n---\nAnswer", "```quiz\nQuestion\n---\n\n```",
+    "> [!tutor]", "sk:",
+])
+def test_incomplete_study_blocks_fail_at_construction(source):
+    with pytest.raises(ValueError):
+        Reading(eyebrow="Lesson", title="Practice", meta=(), study_markdown=source)
+
+
 @pytest.mark.parametrize("pattern", ["reading", "homepage"])
 def test_editorial_metadata_and_script_opt_out(pattern):
     page = replace(get_pattern_page(pattern), lang="cy", meta_description='A "quoted" description',

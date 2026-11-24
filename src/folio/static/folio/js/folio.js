@@ -5,6 +5,15 @@
 (function () {
   "use strict";
 
+  document.addEventListener("click", function (event) {
+    var trigger = event.target.closest("[data-folio-dialog]");
+    if (!trigger) return;
+    var dialog = document.getElementById(trigger.dataset.folioDialog);
+    if (dialog && dialog.tagName === "DIALOG" && !dialog.open) {
+      dialog.showModal();
+    }
+  });
+
   var root = document.documentElement;
   var params = new URLSearchParams(window.location.search);
   var requestedTheme = params.get("theme");

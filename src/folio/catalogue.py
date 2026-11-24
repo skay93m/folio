@@ -10,7 +10,8 @@ from typing import Any, Literal
 from django.template import TemplateDoesNotExist
 from django.template.loader import get_template, render_to_string
 
-from folio.contracts import PrintMode, ThemeMode, validate_print_mode, validate_theme
+from folio.contracts import Dialog, Launchpad, LaunchpadCard, PrintMode, ThemeMode, validate_print_mode, validate_theme
+from folio.study import parse_study_markup
 from folio.renderer import ensure_django_setup
 
 ElementGroupKey = Literal[
@@ -82,6 +83,47 @@ class PatternInventory:
 
 
 CATALOGUE_ENTRIES: tuple[CatalogueEntry, ...] = (
+    CatalogueEntry(
+        id="two-door-launchpad", title="Two-door Launchpad", group="layout",
+        purpose="Keep two primary activity doors on a calm responsive canvas.",
+        constraints=("Provide exactly two cards; secondary tools belong in a header dialog.",),
+        maturity="Reference", production_owner="Folio layout",
+        release_dependency="folio==0.2.0 (Launchpad.layout)",
+        template_name="folio/patterns/launchpad.html",
+        python_usage='Launchpad(..., layout="two-door", cards=(acquire, review))',
+        used_in_patterns=("launchpad",),
+        context={"page": Launchpad(
+            title="Choose an activity", intro="Give one activity your full attention.",
+            layout="two-door", cards=(
+                LaunchpadCard("Practice / acquire", "Build understanding through retrieval.", "?page=reading"),
+                LaunchpadCard("Review / defend", "Explain and defend your reasoning.", "?page=reading"),
+            ),
+        )},
+    ),
+    CatalogueEntry(
+        id="native-dialog", title="Secondary actions and native dialog", group="navigation",
+        purpose="Open context switching, secondary tools and session controls from header actions.",
+        constraints=("Use a labelled native dialog with an explicit close action and Escape support.",
+                     "Consumer templates own context controls and form submission."),
+        maturity="Reference", production_owner="Folio navigation",
+        release_dependency="folio==0.2.0 (Dialog, HeaderAction, folio.js)",
+        template_name="folio/includes/elements/native_dialog.html",
+        python_usage='Launchpad(..., header_actions=(HeaderAction("Session tools", "session-tools"),), dialogs=(Dialog("session-tools", "Session tools", "app/session.html"),))',
+        used_in_patterns=("launchpad",),
+        context={"dialog": Dialog("catalogue-session", "Session tools", "folio/includes/elements/session_tools.html")},
+    ),
+    CatalogueEntry(
+        id="study-blocks", title="Retrieval quiz and tutorial turns", group="content",
+        purpose="Recall an answer before revealing it and distinguish learner reasoning from tutor prompts.",
+        constraints=("Study markup is escaped plain text, with no raw HTML.",
+                     "Quiz responses are temporary and are not submitted or graded."),
+        maturity="Reference", production_owner="Folio reading pattern",
+        release_dependency="folio==0.2.0 (Reading.study_markdown)",
+        template_name="folio/includes/study_blocks.html",
+        python_usage='Reading(..., study_markdown="sk: My explanation\\n\\n> [!tutor]\\n> Why?\\n\\n```quiz\\nQuestion?\\n---\\nAnswer.\\n```")',
+        used_in_patterns=("reading",),
+        context={"study_blocks": parse_study_markup("sk: I can explain my reasoning.\n\n> [!tutor]\n> What evidence supports your claim?\n\n```quiz\nWhat should you do before revealing the answer?\n---\nRecall and write your own answer.\n```")},
+    ),
     CatalogueEntry(
         id="theme-roles",
         title="Theme roles",
@@ -295,7 +337,7 @@ PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
         ownership_note="Consuming application initial validation scope uses a minimal 1-card Launchpad + Housekeeping queue.",
         dataclass_path="folio.contracts.Launchpad",
         template_name="folio/patterns/launchpad.html",
-        entry_ids=("theme-roles", "contained-grid", "status-badge"),
+        entry_ids=("theme-roles", "contained-grid", "status-badge", "two-door-launchpad", "native-dialog"),
         gallery_href="/?page=launchpad",
     ),
     "homepage": PatternInventory(
@@ -317,7 +359,7 @@ PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
         ownership_note="Shared Reading template used by both the gallery and Stage 1 note views.",
         dataclass_path="folio.contracts.Reading",
         template_name="folio/patterns/reading.html",
-        entry_ids=("theme-roles", "typography-spacing", "boxed-abstract", "disclosure-dialog"),
+        entry_ids=("theme-roles", "typography-spacing", "boxed-abstract", "disclosure-dialog", "study-blocks"),
         gallery_href="/?page=reading",
     ),
     "dashboard": PatternInventory(

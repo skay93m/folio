@@ -547,6 +547,57 @@ p {
   background: #15152188;
 }
 
+.launchpad.sk-two-door {
+  max-width: 960px;
+}
+
+.sk-two-door .launch-card {
+  height: 100%;
+}
+
+.sk-header-actions {
+  min-width: 0;
+}
+
+.sk-quiz,
+.sk-learner-turn,
+.sk-tutor-callout {
+  margin-block: var(--sk-block-gap, 1.5rem);
+  padding: 1.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--sk-border);
+  border-radius: 8px;
+}
+
+.sk-quiz legend {
+  float: none;
+  width: auto;
+  font-family: "IBM Plex Sans", sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.sk-quiz label,
+.sk-quiz summary {
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.sk-tutor-callout {
+  background: var(--sk-fill);
+  border-inline-start: 3px solid var(--sk-ink);
+}
+
+@media print {
+  .sk-quiz textarea,
+  [data-folio-dialog] {
+    display: none;
+  }
+  .sk-quiz details > * {
+    display: block;
+  }
+}
+
 .sk-dialog h2 {
   margin: 0 0 1rem;
 }

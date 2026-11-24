@@ -9,6 +9,60 @@ from folio.bundle import build_release
 from folio.verifier import verify_target
 
 
+def test_playwright_two_doors_dialog_and_study_primitives(page: Page):
+    from folio import Dialog, HeaderAction, Launchpad, LaunchpadCard, Reading, render_static
+
+    static = Path(__file__).resolve().parents[1] / "src/folio/static/folio"
+    launchpad = Launchpad(
+        title="Choose an activity", intro="Focus on one activity.", layout="two-door",
+        cards=(LaunchpadCard("Practice", "Acquire understanding.", "/practice/"),
+               LaunchpadCard("Review", "Defend your reasoning.", "/review/")),
+        header_actions=(HeaderAction("Session tools", "session-tools"),),
+        dialogs=(Dialog("session-tools", "Session tools", "folio/includes/elements/session_tools.html"),),
+    )
+
+    def show(pattern):
+        page.set_content(render_static(pattern))
+        page.add_style_tag(path=str(static / "vendor/bootstrap.min.css"))
+        page.add_style_tag(path=str(static / "css/sk-design-system.css"))
+        page.add_script_tag(path=str(static / "js/folio.js"))
+
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 850})
+        show(launchpad)
+        cards = page.locator(".launch-card")
+        first, second = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
+        if width == 1280:
+            assert first["y"] == second["y"]
+        else:
+            assert second["y"] > first["y"]
+        trigger = page.get_by_role("button", name="Session tools", exact=True)
+        trigger.click()
+        assert page.get_by_role("dialog", name="Session tools").is_visible()
+        page.get_by_role("button", name="Close Session tools").focus()
+        page.keyboard.press("Shift+Tab")
+        assert page.get_by_role("dialog").evaluate("el => el.contains(document.activeElement)")
+        page.keyboard.press("Escape")
+        assert not page.get_by_role("dialog").is_visible()
+        assert trigger.evaluate("el => el === document.activeElement")
+        trigger.click()
+        page.get_by_role("button", name="Close Session tools").click()
+        assert not page.get_by_role("dialog").is_visible()
+        page.get_by_role("button", name="Dark theme", exact=True).click()
+        assert page.locator("html").get_attribute("data-bs-theme") == "dark"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    show(Reading(eyebrow="Lesson", title="Recall and defend", meta=(),
+                 study_markdown="sk: My claim.\n\n> [!tutor]\n> Why?\n\n```quiz\nTwo plus two?\n---\nFour.\n```"))
+    page.get_by_label("Your answer").fill("4")
+    assert not page.get_by_text("Four.", exact=True).is_visible()
+    page.get_by_text("Reveal answer", exact=True).focus()
+    page.keyboard.press("Enter")
+    assert page.get_by_text("Four.", exact=True).is_visible()
+    assert page.get_by_label("Your answer").input_value() == "4"
+    assert page.get_by_label("Tutor", exact=True).is_visible()
+
+
 def test_playwright_scriptless_markdown_consumer(page: Page):
     from dataclasses import replace
 

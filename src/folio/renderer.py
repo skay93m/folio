@@ -86,6 +86,7 @@ def _build_context(
         "body_classes": getattr(page, "body_classes", ""),
         "asset_urls": asset_urls,
         "show_theme_toggle": getattr(page, "show_theme_toggle", True),
+        "header_actions": getattr(page, "header_actions", ()),
         "home_href": getattr(page, "home_href", "?page=launchpad"),
         "home_aria_label": getattr(page, "home_aria_label", "SK launchpad"),
         "socials": getattr(page, "socials", ()),
@@ -104,6 +105,10 @@ def _build_context(
         context["page_json_data"] = {
             p.period_key: asdict(p) for p in page.periods
         }
+    if getattr(page, "study_markdown", ""):
+        from folio.study import parse_study_markup
+
+        context["study_blocks"] = parse_study_markup(page.study_markdown)
     if extra_context:
         context.update(extra_context)
     return context
