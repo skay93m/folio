@@ -3368,6 +3368,186 @@ figcaption {
   }
 }
 
+/* Three Wealth Jars (Filling Up) & Two Draining Debt Vessels */
+.kakeibo-vessels-section {
+  margin-top: 1.25rem;
+}
+
+.kakeibo-jars-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.kakeibo-vessels-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.kakeibo-vessel-card {
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kakeibo-vessel-head {
+  background: var(--sk-fill);
+  border-bottom: 1px solid var(--sk-border);
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.kakeibo-vessel-title {
+  font-family: "IBM Plex Serif", serif;
+  font-size: 0.94rem;
+  color: var(--sk-ink);
+  font-weight: 400;
+  margin: 0;
+}
+
+.kakeibo-vessel-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0.14rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  color: var(--sk-green);
+  white-space: nowrap;
+}
+
+.kakeibo-vessel-badge.is-debt {
+  color: var(--sk-ink);
+  background: var(--sk-paper);
+}
+
+.kakeibo-vessel-stage {
+  padding: 0.9rem 0.85rem 0.65rem;
+  background: var(--sk-paper);
+  border-bottom: 1px solid var(--sk-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.kakeibo-vessel-svg {
+  width: 100%;
+  max-width: 168px;
+  height: auto;
+  display: block;
+}
+
+.kakeibo-vessel-svg.is-debt-svg {
+  max-width: 210px;
+}
+
+.kakeibo-vessel-readout {
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--sk-ink);
+  text-align: center;
+}
+
+.kakeibo-vessel-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: var(--sk-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.kakeibo-vessel-stats {
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  flex-grow: 1;
+}
+
+.kakeibo-vessel-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--sk-muted);
+}
+
+.kakeibo-vessel-stat-val {
+  color: var(--sk-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.kakeibo-vessel-input-row {
+  padding: 0.5rem 0.8rem;
+  border-top: 1px solid var(--sk-border);
+  background: var(--sk-paper);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kakeibo-vessel-input-lbl {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.69rem;
+  color: var(--sk-muted);
+}
+
+.kakeibo-vessel-input {
+  width: 6.4rem;
+  border: 1px solid var(--sk-control-border);
+  background: var(--sk-surface);
+  color: var(--sk-ink);
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  text-align: right;
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+}
+
+.kakeibo-vessel-input:focus-visible {
+  outline: 2px solid var(--sk-ink);
+  outline-offset: 1px;
+}
+
+.kakeibo-insights-strip {
+  padding: 0.6rem 0.8rem;
+  border-top: 1px solid var(--sk-border);
+  background: var(--sk-paper);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.71rem;
+  color: var(--sk-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .kakeibo-jars-row,
+  .kakeibo-vessels-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
