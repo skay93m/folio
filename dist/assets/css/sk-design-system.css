@@ -3747,12 +3747,213 @@ details.sk-disclosure[open] > summary {
   color: var(--sk-muted);
 }
 
-.kakeibo-settings-panel {
+.kakeibo-jar-delta-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 28px;
+  width: 100%;
+}
+
+.kakeibo-jar-delta-pill {
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  color: var(--sk-muted);
+  border-radius: 999px;
+  padding: 0.14rem 0.62rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.kakeibo-jar-delta-pill:hover {
+  border-color: var(--sk-control-border);
+  color: var(--sk-ink);
+  background: var(--sk-fill);
+}
+
+.kakeibo-jar-delta-pill.is-active {
+  border-color: var(--sk-control-border);
+  background: var(--sk-fill);
+  color: var(--sk-ink);
+  font-weight: 600;
+}
+
+.kakeibo-jar-delta-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.kakeibo-jar-delta-input {
+  width: 6.1rem;
+  min-width: 0;
+  border: 1px solid var(--sk-control-border);
+  background: var(--sk-surface);
+  color: var(--sk-ink);
+  border-radius: 999px;
+  padding: 0.14rem 0.5rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.kakeibo-jar-delta-input:focus-visible {
+  outline: 2px solid var(--sk-ink);
+  outline-offset: 1px;
+}
+
+.kakeibo-jar-delta-btn {
+  border: 1px solid var(--sk-control-border);
+  background: var(--sk-surface);
+  color: var(--sk-ink);
+  border-radius: 999px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 0.35rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kakeibo-jar-delta-btn:hover {
+  background: var(--sk-fill);
+}
+
+/* Simplified Balance Sheet Diagram beneath the 4 Jars */
+.sk-balance-sheet {
   border: 1px solid var(--sk-border);
   border-radius: 6px;
+  background: var(--sk-paper);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.sk-bs-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.5rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--sk-ink);
+}
+
+.sk-bs-side-label.is-liability {
+  color: var(--sk-muted);
+}
+
+.sk-bs-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  height: 18px;
+  padding: 2px;
+  border: 1px solid var(--sk-border);
+  border-radius: 999px;
   background: var(--sk-surface);
-  padding: 0.9rem 1rem;
-  margin-bottom: 1.15rem;
+  overflow: hidden;
+  margin-bottom: 0.9rem;
+}
+
+.sk-bs-seg {
+  height: 100%;
+  min-width: 0;
+  border-radius: 3px;
+  transition: width 200ms ease;
+}
+
+.sk-bs-seg.is-freedom {
+  background: var(--sk-family-teal-mark);
+}
+
+.sk-bs-seg.is-reserve {
+  background: var(--sk-family-gold-mark);
+}
+
+.sk-bs-seg.is-pension {
+  background: var(--sk-family-blue-mark);
+}
+
+.sk-bs-divider {
+  width: 2px;
+  flex: 0 0 2px;
+  background: var(--sk-surface);
+}
+
+.sk-bs-seg.is-debt {
+  background: var(--sk-ink);
+  opacity: 0.78;
+}
+
+.sk-bs-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  border-top: 1px solid var(--sk-border);
+  padding-top: 0.85rem;
+}
+
+.sk-bs-metric {
+  min-width: 0;
+}
+
+.sk-bs-metric.is-networth {
+  cursor: default;
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  margin: -0.1rem -0.35rem;
+  transition: background-color 120ms ease;
+}
+
+.sk-bs-metric.is-networth:hover,
+.sk-bs-metric.is-networth:focus-visible {
+  background: var(--sk-surface);
+  outline: none;
+}
+
+.sk-bs-metric-k {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: var(--sk-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sk-bs-metric-v {
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--sk-ink);
+  margin: 0.1rem 0;
+}
+
+.sk-bs-metric-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: var(--sk-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .sk-bs-summary {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
 }
 
 .kakeibo-insights-strip {
