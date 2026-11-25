@@ -2980,43 +2980,342 @@ figcaption {
   white-space: pre-wrap;
 }
 
-/* Single-Sheet Zen Desk Stack + Auto-Hiding Left Pull-Tab Journal Drawer */
-.zen-desk-frame {
-  max-width: 100%;
+/* Left-Hand Contents Rail + Single-Sheet Zen Desk Canvas (Oxford Tutorial Pattern) */
+.kakeibo-shell {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 2.25rem;
+  align-items: start;
+  max-width: 1120px;
   margin: 0 auto;
 }
 
-.zen-index-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  padding: 0 0.35rem;
-  margin-bottom: -1px;
-  position: relative;
-  z-index: 2;
+.kakeibo-shell > * {
+  min-width: 0;
 }
 
-.zen-index-tab {
-  border: 1px solid var(--sk-border);
-  border-bottom-color: var(--sk-border);
-  background: var(--sk-fill);
-  color: var(--sk-muted);
-  border-radius: 6px 6px 0 0;
-  padding: 0.42rem 0.8rem;
+.sk-contents-rail {
+  position: sticky;
+  top: 1.5rem;
+  background: var(--sk-paper);
+  padding-top: 0.35rem;
+}
+
+.sk-contents-heading {
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.75rem;
+  color: var(--sk-muted);
+  letter-spacing: 0.03em;
+  margin-bottom: 0.85rem;
+}
+
+.sk-contents-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sk-contents-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  padding: 0.32rem 0 0.32rem 0.72rem;
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--sk-muted);
   cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
 }
 
-.zen-index-tab:hover {
+.sk-contents-item:hover {
   color: var(--sk-ink);
 }
 
-.zen-index-tab[aria-selected="true"] {
+.sk-contents-item[aria-selected="true"] {
+  border-left-color: var(--sk-coral);
+  color: var(--sk-ink);
+  font-weight: 500;
+}
+
+.kakeibo-quiet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+}
+
+.kakeibo-title-group {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.kakeibo-title-h1 {
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.65rem;
+  font-weight: 400;
+  color: var(--sk-ink);
+  margin: 0;
+  line-height: 1.15;
+}
+
+.kakeibo-cycle-select {
+  border: 1px solid var(--sk-border);
+  border-radius: 999px;
   background: var(--sk-surface);
+  color: var(--sk-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.76rem;
+  padding: 0.24rem 0.75rem;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.kakeibo-cycle-select:hover,
+.kakeibo-cycle-select:focus {
   color: var(--sk-ink);
-  border-bottom-color: var(--sk-surface);
+  border-color: var(--sk-control-border);
+}
+
+.kakeibo-header-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sk-icon-btn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--sk-border);
+  border-radius: 999px;
+  background: var(--sk-surface);
+  color: var(--sk-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.82rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.sk-icon-btn:hover,
+.sk-icon-btn:focus-visible,
+.sk-icon-btn[aria-expanded="true"] {
+  color: var(--sk-ink);
+  border-color: var(--sk-control-border);
+  background: var(--sk-fill);
+}
+
+.kakeibo-kpi-card {
+  position: relative;
+}
+
+.kakeibo-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.kakeibo-kpi-info {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: var(--sk-muted);
+  opacity: 0.58;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.kakeibo-kpi-card:hover .kakeibo-kpi-info,
+.kakeibo-kpi-card:focus-within .kakeibo-kpi-info {
+  opacity: 1;
+  color: var(--sk-ink);
+}
+
+/* Floating Progressive-Disclosure Popovers (KPI, Table Row, Step Help, Jars) */
+.sk-kpi-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  min-width: 224px;
+  max-width: min(290px, calc(100vw - 2rem));
+  z-index: 1060;
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-control-border);
+  border-radius: 6px;
+  padding: 0.65rem 0.8rem;
+  box-shadow: 0 10px 28px rgba(34, 34, 53, 0.13);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--sk-ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.kakeibo-kpi-card:last-child .sk-kpi-popover {
+  left: auto;
+  right: 0;
+}
+
+.kakeibo-kpi-card:hover .sk-kpi-popover,
+.kakeibo-kpi-card:focus .sk-kpi-popover,
+.kakeibo-kpi-card:focus-within .sk-kpi-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.sk-hover-popover,
+.sk-row-popover {
+  position: fixed;
+  z-index: 1090;
+  max-width: min(320px, calc(100vw - 1.5rem));
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-control-border);
+  border-radius: 6px;
+  padding: 0.58rem 0.78rem;
+  box-shadow: 0 10px 28px rgba(34, 34, 53, 0.14);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--sk-ink);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+}
+
+.sk-hover-popover.is-visible,
+.sk-row-popover.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sk-popover-title {
+  font-family: "IBM Plex Sans", sans-serif;
   font-weight: 600;
+  font-size: 0.79rem;
+  color: var(--sk-ink);
+  margin-bottom: 0.18rem;
+}
+
+.sk-popover-meta {
+  color: var(--sk-muted);
+  font-size: 0.71rem;
+  overflow-wrap: anywhere;
+}
+
+.sk-popover-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.18rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.sk-popover-k {
+  color: var(--sk-muted);
+}
+
+.sk-popover-v {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-ink);
+}
+
+.sk-help-trigger {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  color: var(--sk-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  padding: 0;
+}
+
+.sk-help-trigger:hover,
+.sk-help-trigger:focus-visible {
+  color: var(--sk-ink);
+  border-color: var(--sk-control-border);
+}
+
+.sk-hover-row {
+  cursor: default;
+  transition: background-color 110ms ease;
+}
+
+.sk-hover-row:hover,
+.sk-hover-row:focus-within {
+  background: var(--sk-paper);
+}
+
+.sk-single-line-cell {
+  white-space: nowrap;
+}
+
+/* Quiet Pill Disclosure */
+details.sk-disclosure {
+  border: 1px solid var(--sk-border);
+  border-radius: 6px;
+  background: var(--sk-surface);
+  margin-top: 1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+details.sk-disclosure > summary {
+  list-style: none;
+  padding: 0.52rem 0.85rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: var(--sk-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+details.sk-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.sk-disclosure > summary:hover {
+  color: var(--sk-ink);
+}
+
+details.sk-disclosure[open] > summary {
+  border-bottom: 1px solid var(--sk-border);
+  color: var(--sk-ink);
+  background: var(--sk-fill);
+}
+
+.zen-desk-frame {
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 .zen-sheet-paper {
@@ -3024,60 +3323,11 @@ figcaption {
   z-index: 1;
   background: var(--sk-surface);
   border: 1px solid var(--sk-border);
-  border-radius: 0 6px 6px 6px;
-  padding: 1.85rem 2rem;
-  box-shadow: 0 6px 24px rgba(34, 34, 53, 0.05);
+  border-radius: 6px;
+  padding: 1.75rem 1.95rem;
+  box-shadow: 0 6px 24px rgba(34, 34, 53, 0.04);
   min-width: 0;
   max-width: 100%;
-}
-
-/* Placemat-signature Left Pull-Tab JournalStore Drawer */
-.kakeibo-pull-tab {
-  position: fixed;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 1050;
-  background: var(--sk-ink);
-  color: var(--sk-surface);
-  border: 1px solid var(--sk-control-border);
-  border-left: 0;
-  border-radius: 0 12px 12px 0;
-  padding: 0.85rem 0.55rem;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  cursor: pointer;
-  box-shadow: 3px 3px 16px rgba(34, 34, 53, 0.16);
-}
-
-.kakeibo-pull-tab.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.kakeibo-left-drawer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 400px;
-  max-width: 92vw;
-  height: 100vh;
-  overflow-y: auto;
-  background: var(--sk-paper);
-  border-right: 1px solid var(--sk-control-border);
-  box-shadow: 8px 0 32px rgba(34, 34, 53, 0.16);
-  z-index: 1080;
-  padding: 1.4rem 1.35rem 3.5rem;
-  transform: translateX(-105%);
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.kakeibo-left-drawer.is-open {
-  transform: translateX(0);
 }
 
 /* Payday Window Subtitle, Reconciled Status & Category Rule Overrides */
@@ -3205,6 +3455,36 @@ figcaption {
   }
 }
 
+@media (max-width: 860px) {
+  .kakeibo-shell {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .sk-contents-rail {
+    position: static;
+    padding-top: 0;
+  }
+  .sk-contents-heading {
+    margin-bottom: 0.45rem;
+  }
+  .sk-contents-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.65rem;
+  }
+  .sk-contents-item {
+    width: auto;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0.28rem 0.35rem;
+    font-size: 0.84rem;
+  }
+  .sk-contents-item[aria-selected="true"] {
+    border-left-color: transparent;
+    border-bottom-color: var(--sk-coral);
+  }
+}
+
 @media (max-width: 780px) {
   .kakeibo-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3219,10 +3499,8 @@ figcaption {
   .zen-sheet-paper {
     padding: 1.15rem 1rem;
   }
-  .kakeibo-pull-tab {
-    top: auto;
-    bottom: 20px;
-    transform: none;
+  .sk-kpi-popover {
+    min-width: 190px;
   }
 }
 
@@ -3230,14 +3508,20 @@ figcaption {
   .kakeibo-kpi-strip {
     grid-template-columns: 1fr;
   }
+  .kakeibo-kpi-card:last-child .sk-kpi-popover {
+    left: 0;
+    right: auto;
+  }
 }
 
 @media print {
-  .kakeibo-pull-tab,
-  .kakeibo-left-drawer,
-  .kakeibo-tab-strip,
-  .zen-index-tabs {
+  .sk-contents-rail,
+  .kakeibo-header-icons,
+  .kakeibo-tab-strip {
     display: none !important;
+  }
+  .kakeibo-shell {
+    display: block;
   }
   .zen-sheet-paper {
     box-shadow: none;
@@ -3368,166 +3652,72 @@ figcaption {
   }
 }
 
-/* Three Wealth Jars (Filling Up) & Two Draining Debt Vessels */
-.kakeibo-vessels-section {
-  margin-top: 1.25rem;
-}
-
-.kakeibo-jars-row {
+/* Four Minimalist Japanese Glass Jars in One Single Row (3 Filling ↑, 1 Draining ↓) */
+.kakeibo-jars-4row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1.25rem;
 }
 
-.kakeibo-vessels-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.kakeibo-vessel-card {
+.kakeibo-jar-card {
   border: 1px solid var(--sk-border);
-  background: var(--sk-surface);
+  border-radius: 6px;
+  background: var(--sk-paper);
+  padding: 1.15rem 0.75rem 1rem;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  text-align: center;
   min-width: 0;
   max-width: 100%;
+  cursor: default;
+  transition: border-color 130ms ease, background-color 130ms ease;
 }
 
-.kakeibo-vessel-head {
-  background: var(--sk-fill);
-  border-bottom: 1px solid var(--sk-border);
-  padding: 0.5rem 0.75rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.kakeibo-vessel-title {
-  font-family: "IBM Plex Serif", serif;
-  font-size: 0.94rem;
-  color: var(--sk-ink);
-  font-weight: 400;
-  margin: 0;
-}
-
-.kakeibo-vessel-badge {
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.66rem;
-  font-weight: 600;
-  padding: 0.14rem 0.42rem;
-  border-radius: 999px;
-  border: 1px solid var(--sk-border);
+.kakeibo-jar-card:hover,
+.kakeibo-jar-card:focus-within {
+  border-color: var(--sk-control-border);
   background: var(--sk-surface);
-  color: var(--sk-green);
-  white-space: nowrap;
 }
 
-.kakeibo-vessel-badge.is-debt {
-  color: var(--sk-ink);
-  background: var(--sk-paper);
-}
-
-.kakeibo-vessel-stage {
-  padding: 0.9rem 0.85rem 0.65rem;
-  background: var(--sk-paper);
-  border-bottom: 1px solid var(--sk-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-}
-
-.kakeibo-vessel-svg {
+.kakeibo-jar-svg {
   width: 100%;
-  max-width: 168px;
+  max-width: 158px;
   height: auto;
   display: block;
 }
 
-.kakeibo-vessel-svg.is-debt-svg {
-  max-width: 210px;
+.kakeibo-jar-name {
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--sk-ink);
+  margin: 0.15rem 0 0;
 }
 
-.kakeibo-vessel-readout {
+.kakeibo-jar-figure {
   font-family: "IBM Plex Mono", monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 600;
   color: var(--sk-ink);
-  text-align: center;
 }
 
-.kakeibo-vessel-sub {
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.7rem;
-  color: var(--sk-muted);
-  text-align: center;
-  line-height: 1.4;
-}
-
-.kakeibo-vessel-stats {
-  padding: 0.65rem 0.8rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-  flex-grow: 1;
-}
-
-.kakeibo-vessel-stat-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.72rem;
-  color: var(--sk-muted);
-}
-
-.kakeibo-vessel-stat-val {
-  color: var(--sk-ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.kakeibo-vessel-input-row {
-  padding: 0.5rem 0.8rem;
-  border-top: 1px solid var(--sk-border);
-  background: var(--sk-paper);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.kakeibo-vessel-input-lbl {
+.kakeibo-jar-dir {
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.69rem;
   color: var(--sk-muted);
 }
 
-.kakeibo-vessel-input {
-  width: 6.4rem;
-  border: 1px solid var(--sk-control-border);
+.kakeibo-settings-panel {
+  border: 1px solid var(--sk-border);
+  border-radius: 6px;
   background: var(--sk-surface);
-  color: var(--sk-ink);
-  font-family: "IBM Plex Mono", monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
-  text-align: right;
-  padding: 0.2rem 0.4rem;
-  border-radius: 3px;
-}
-
-.kakeibo-vessel-input:focus-visible {
-  outline: 2px solid var(--sk-ink);
-  outline-offset: 1px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.15rem;
 }
 
 .kakeibo-insights-strip {
@@ -3542,8 +3732,13 @@ figcaption {
 }
 
 @media (max-width: 860px) {
-  .kakeibo-jars-row,
-  .kakeibo-vessels-row {
+  .kakeibo-jars-4row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .kakeibo-jars-4row {
     grid-template-columns: 1fr;
   }
 }
