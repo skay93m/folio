@@ -519,7 +519,8 @@
               merchantRules: state.merchantRules,
               payeeRules: state.payeeRules,
               rowOverrides: state.rowOverrides,
-              announcedPaydayOverrides: state.announcedPaydayOverrides
+              announcedPaydayOverrides: state.announcedPaydayOverrides,
+              offlineBalances: state.offlineBalances
             }));
           } catch (e) {}
         }
@@ -694,6 +695,23 @@
         }
 
         var persisted = loadPersistedRules();
+        var DEFAULT_OFFLINE_BALANCES = {
+          externalSavings: 0.00,
+          monzoIsaPot: 126.06,
+          pension: 25142.71,
+          stepChangeDmp: 38339.42,
+          familyDebtStart: 0.00
+        };
+        var initialOfflineBalances = Object.assign(
+          {},
+          DEFAULT_OFFLINE_BALANCES,
+          (persisted && persisted.offlineBalances && typeof persisted.offlineBalances === "object")
+            ? persisted.offlineBalances
+            : {}
+        );
+        if (!(Number(initialOfflineBalances.pension) > 0)) {
+          initialOfflineBalances.pension = DEFAULT_OFFLINE_BALANCES.pension;
+        }
 
         var state = {
           activeSheet: "budget",
@@ -728,13 +746,7 @@
           catScopeMode: "all",
           savingPurpose: "£10,000 Financial Autonomy Floor — ring-fence 6-month runway in dedicated External Account before career or MSc pivot.",
           planNotes: "Payday signature: Salary (Boots UK, £3,133 net) funds Rent & Family Debt Paydown (Lessel Limited £1,650 = £825.00 50% share + £825.00 [~£808/mo avg] family debt paydown), StepChange DMP (£302.00/mo from 01 Dec, Ref 5172191), utilities & ISA pot. Dec Christmas announced payday 22/12/2026 -> Paid Early Mon 21/12/2026 16:00.",
-          offlineBalances: {
-            externalSavings: 0.00,
-            monzoIsaPot: 126.06,
-            pension: 0.00,
-            stepChangeDmp: 38339.42,
-            familyDebtStart: 0.00
-          },
+          offlineBalances: initialOfflineBalances,
           weekNotesDraft: {
             week1: "Confirm Google Workspace & Render.com split against SK Ltd vs personal Monzo card.",
             week2: "",
@@ -1444,7 +1456,7 @@
           [
             { key: "externalSavings", label: "Freedom", detail: "Dedicated £10,000 Freedom Floor account · Filling ↑", step: "50" },
             { key: "monzoIsaPot", label: "Reserve", detail: "Monzo Savings ISA Pot · Working reserve · Filling ↑", step: "10" },
-            { key: "pension", label: "Pension", detail: "Workplace NHS & Boots pension · Filling ↑", step: "100" },
+            { key: "pension", label: "Pension", detail: "Freetrade SIPP (FTVPC3557893) · £24,871.34 holdings + £271.37 cash · Filling ↑", step: "100" },
             { key: "stepChangeDmp", label: "Debt", detail: "StepChange DMP Ref 5172191 · -£302/mo ↓", step: "50" }
           ].forEach(function (fld) {
             var tr = el("tr", { className: "sk-hover-row" });
@@ -1460,6 +1472,7 @@
             });
             inp.addEventListener("change", function () {
               state.offlineBalances[fld.key] = Math.max(0, parseFloat(inp.value) || 0);
+              savePersistedRules();
               renderAll();
             });
             tdAmt.appendChild(inp);
@@ -2865,7 +2878,7 @@
 
           var reserveBenchmark = Math.max(1000, metrics.totalFixedActual || 2540);
           var reservePct = Math.min(100, Math.max(0, Math.round((metrics.reserveJarTotal / reserveBenchmark) * 100)));
-          var pensionTarget = 25000;
+          var pensionTarget = 40000;
           var pensionPct = Math.min(100, Math.max(0, Math.round((metrics.pensionTotal / pensionTarget) * 100)));
           var dmpTotalBal = metrics.dmpRemaining;
           var dmpCrushed = Math.max(0, STEPCHANGE_DMP.totalDebtBalance - dmpTotalBal);
@@ -2906,8 +2919,15 @@
               fillColor: "var(--sk-family-blue-surface)",
               lineColor: "var(--sk-family-blue-mark)",
               hasSpigot: false,
-              meta: ["Workplace NHS & Boots pension pot"],
-              grid: [["Milestone", "£25,000"], ["Progress", pensionPct + "%"], ["Status", "Long-horizon compounding"]]
+              meta: [
+                "Freetrade SIPP (FTVPC3557893) · £24,871.34 holdings + £271.37 cash · +£824.15 all-time · Linked Monzo •••• 2154 · Oct statement: £26,137.45"
+              ],
+              grid: [
+                ["Live Value", gbp(metrics.pensionTotal)],
+                ["Milestone", gbpWhole(pensionTarget)],
+                ["Progress", pensionPct + "%"],
+                ["All-Time", "+£824.15"]
+              ]
             },
             {
               name: "Debt",
