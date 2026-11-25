@@ -792,6 +792,124 @@
         transform: translateX(0);
       }
 
+      /* Payday Window Subtitle, Reconciled Status & Category Rule Overrides */
+      .kakeibo-payday-banner {
+        border: 1px solid var(--sk-border);
+        background: var(--sk-paper);
+        padding: 0.55rem 0.8rem;
+        margin-bottom: 1.15rem;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--sk-ink);
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.35rem 0.75rem;
+      }
+
+      .kakeibo-rec-badge {
+        display: inline-block;
+        font-family: "IBM Plex Mono", monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.73rem;
+        white-space: nowrap;
+      }
+
+      .kakeibo-rec-badge.is-paid {
+        color: var(--sk-green);
+        font-weight: 600;
+      }
+
+      .kakeibo-rec-badge.is-pending {
+        color: var(--sk-muted);
+      }
+
+      .kakeibo-rec-badge.is-neg {
+        color: var(--sk-coral);
+        font-weight: 600;
+      }
+
+      .kakeibo-var-pos {
+        color: var(--sk-green);
+      }
+
+      .kakeibo-var-neg {
+        color: var(--sk-coral);
+      }
+
+      .kakeibo-var-zero {
+        color: var(--sk-muted);
+      }
+
+      .kakeibo-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 0.75rem;
+        padding: 0.6rem 0.75rem;
+        border-bottom: 1px solid var(--sk-border);
+        background: var(--sk-paper);
+      }
+
+      .kakeibo-filter-input {
+        flex: 1 1 220px;
+        min-width: 0;
+        border: 1px solid var(--sk-control-border);
+        background: var(--sk-surface);
+        color: var(--sk-ink);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.76rem;
+        padding: 0.34rem 0.6rem;
+        border-radius: 4px;
+      }
+
+      .kakeibo-filter-input:focus-visible {
+        outline: 2px solid var(--sk-ink);
+        outline-offset: 1px;
+      }
+
+      .kakeibo-rule-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.28rem;
+        min-width: 230px;
+      }
+
+      .kakeibo-rule-pill {
+        border: 1px solid var(--sk-border);
+        background: var(--sk-surface);
+        color: var(--sk-muted);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.69rem;
+        line-height: 1.25;
+        padding: 0.24rem 0.48rem;
+        border-radius: 4px;
+        cursor: pointer;
+        min-height: 28px;
+        white-space: nowrap;
+      }
+
+      .kakeibo-rule-pill:hover {
+        color: var(--sk-ink);
+        background: var(--sk-fill);
+      }
+
+      .kakeibo-rule-pill:focus-visible {
+        outline: 2px solid var(--sk-ink);
+        outline-offset: 1px;
+      }
+
+      .kakeibo-rule-pill[aria-pressed="true"] {
+        background: var(--sk-ink);
+        color: var(--sk-surface);
+        border-color: var(--sk-ink);
+        font-weight: 600;
+      }
+
       /* Responsive Breakpoints (zero horizontal overflow at 375px / 390px) */
       @media (max-width: 1080px) {
         .kakeibo-kpi-strip {
@@ -956,6 +1074,281 @@
           week4: "WEEK 4",
           week5: "WEEK 5"
         };
+        var MERCHANT_BUCKETS = [
+          { key: "FIXED", label: "Fixed Floor (B)" },
+          { key: "NEEDS", label: "Needs" },
+          { key: "WANTS", label: "Wants" },
+          { key: "CULTURE", label: "Culture" },
+          { key: "UNEXPECTED", label: "Unexpected" },
+          { key: "SAVINGS", label: "Savings/Pot (D)" },
+          { key: "EXCLUDED", label: "Excluded / Business" }
+        ];
+        var PAYEE_CLASSES = [
+          { key: "FIXED_FAMILY_RENT", label: "Fixed Family / Rent (B)", bucket: "FIXED" },
+          { key: "DEBT_PLAN", label: "Debt Plan (B)", bucket: "FIXED" },
+          { key: "SELF_TRANSFER", label: "Internal Self-Transfer (Excluded)", bucket: "EXCLUDED" },
+          { key: "VARIABLE_PILLAR", label: "Variable Pillar", bucket: "UNEXPECTED" }
+        ];
+
+        var STORAGE_KEY = "sk_kakeibo_rules_v2";
+        var SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        var SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var UK_BANK_HOLIDAYS = {
+          "2025-12-25": true, "2025-12-26": true,
+          "2026-01-01": true, "2026-04-03": true, "2026-04-06": true, "2026-05-04": true,
+          "2026-05-25": true, "2026-08-31": true, "2026-12-25": true, "2026-12-28": true,
+          "2027-01-01": true, "2027-03-26": true, "2027-03-29": true, "2027-05-03": true,
+          "2027-05-31": true, "2027-08-30": true, "2027-12-27": true, "2027-12-28": true
+        };
+
+        function isoDateStr(d) {
+          var y = d.getFullYear();
+          var m = String(d.getMonth() + 1).padStart(2, "0");
+          var day = String(d.getDate()).padStart(2, "0");
+          return y + "-" + m + "-" + day;
+        }
+
+        function isWorkingDay(d) {
+          var dow = d.getDay();
+          if (dow === 0 || dow === 6) return false;
+          return !UK_BANK_HOLIDAYS[isoDateStr(d)];
+        }
+
+        function prevWorkingDayOnOrBefore(d) {
+          var cur = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          while (!isWorkingDay(cur)) {
+            cur.setDate(cur.getDate() - 1);
+          }
+          return cur;
+        }
+
+        function subtractOneWorkingDay(d) {
+          var cur = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+          return prevWorkingDayOnOrBefore(cur);
+        }
+
+        function fmtDayDate(d, includeDow) {
+          var txt = String(d.getDate()).padStart(2, "0").replace(/^0/, "") + " " + SHORT_MONTHS[d.getMonth()];
+          return includeDow ? (SHORT_DAYS[d.getDay()] + " " + txt) : txt;
+        }
+
+        function computePaidEarlyForMonth(year, month1) {
+          var raw28 = new Date(year, month1 - 1, 28);
+          var rawDow = SHORT_DAYS[raw28.getDay()];
+          var contractual = prevWorkingDayOnOrBefore(raw28);
+          var paidEarly = subtractOneWorkingDay(contractual);
+          var shifted = contractual.getDate() !== 28;
+          var note = shifted
+            ? ("28th is " + rawDow + " → " + fmtDayDate(contractual, true) + " → Paid Early " + fmtDayDate(paidEarly, true) + " 16:00")
+            : ("28th is " + rawDow + " → Paid Early " + fmtDayDate(paidEarly, true) + " 16:00");
+          return {
+            raw28: raw28,
+            contractual: contractual,
+            paidEarly: paidEarly,
+            note: note
+          };
+        }
+
+        function computePaydayWindow(cycleKey) {
+          var parts = String(cycleKey || "2026-11").split("-");
+          var y = parseInt(parts[0], 10) || 2026;
+          var m = parseInt(parts[1], 10) || 11;
+          var prevY = m === 1 ? y - 1 : y;
+          var prevM = m === 1 ? 12 : m - 1;
+          var startInfo = computePaidEarlyForMonth(prevY, prevM);
+          var endInfo = computePaidEarlyForMonth(y, m);
+          var startStr = fmtDayDate(startInfo.paidEarly, false) + " 16:00";
+          var endStr = fmtDayDate(endInfo.paidEarly, false) + " 16:00";
+          var nextFull = fmtDayDate(endInfo.paidEarly, true) + " 16:00";
+          return {
+            startStr: startStr,
+            endStr: endStr,
+            nextPaidEarlyStr: nextFull,
+            explainNote: endInfo.note,
+            subtitle: "Payday Cycle: " + startStr + " → " + endStr + " • Next Paid Early: " + nextFull + " (" + endInfo.note + ")"
+          };
+        }
+
+        function loadPersistedRules() {
+          try {
+            var raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === "object") return parsed;
+            }
+          } catch (e) {}
+          return {};
+        }
+
+        function savePersistedRules() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              merchantRules: state.merchantRules,
+              payeeRules: state.payeeRules,
+              rowOverrides: state.rowOverrides
+            }));
+          } catch (e) {}
+        }
+
+        var FIXED_RAW_CATEGORIES = {
+          "LESSEL LIMITED": "General / Faster Payment",
+          "Alhuda Khaleel": "General / Faster Payment",
+          "Ealing Council": "Bills",
+          "EE": "Bills",
+          "E.ON Next": "Bills",
+          "Affinity Water": "Bills",
+          "Ginger Energy Ltd": "Bills",
+          "Sky": "Bills",
+          "Hyperoptic": "Bills",
+          "TV Licensing": "Bills",
+          "Three": "Bills",
+          "Paymentshield": "Bills",
+          "Capital One": "Finances",
+          "118118 Money": "Finances",
+          "Antelope Loans": "Finances",
+          "My Community Bank": "Finances",
+          "Aqua Card": "Finances",
+          "Bpo Collections Lt": "Finances",
+          "Capital Resolve": "Finances",
+          "Ikano Bank": "Finances",
+          "Klarna": "Finances",
+          "NewDay": "Finances",
+          "Vanquis Bank": "Finances",
+          "Vanquis Bank Ltd": "Finances",
+          "Freetrade": "Finances",
+          "NHS Prescription Prepayment Certificate": "Personal care",
+          "Extra": "Monzo Tier",
+          "Disclosure & Barring Service": "Expenses",
+          "General Pharmaceutical Council": "Expenses",
+          "Google Workspace": "SK Ltd / Business",
+          "GitHub": "Dev / Culture",
+          "Superfocus": "Productivity",
+          "The Three Tuns": "Eating out",
+          "Greene King": "Eating out",
+          "Rupert Street Bar Lond": "Eating out",
+          "Ole And Steen Wigmore": "Eating out",
+          "See Woo, Chinatown": "Groceries",
+          "Smokee Z Pizz": "Eating out"
+        };
+
+        var PAYEE_NAME_SET = {
+          "LESSEL LIMITED": "Rent & Housing",
+          "Alhuda Khaleel": "General / Faster Payment",
+          "Marium Khan": "General / Faster Payment",
+          "Mahek Gadiyar": "General / Faster Payment",
+          "Mohima Zaman": "General / Faster Payment",
+          "DIPAL PATEL": "General / Faster Payment",
+          "IMGN HC LIMITED": "General / Faster Payment",
+          "MINISTRY OF JUSTICE HMCTS CENTRALISED BU": "General / Court Fee"
+        };
+
+        function parseMerchantInfo(rawLabel, fallbackCategory) {
+          var str = String(rawLabel || "").trim();
+          if (!str || str === "nan") {
+            return { merchant: "Monzo / Adjustment", rawCategory: fallbackCategory || "General" };
+          }
+          var idx = str.lastIndexOf(" (");
+          if (idx > 0 && str.charAt(str.length - 1) === ")") {
+            return {
+              merchant: str.slice(0, idx).trim(),
+              rawCategory: str.slice(idx + 2, -1).trim() || fallbackCategory || "General"
+            };
+          }
+          var mapped = FIXED_RAW_CATEGORIES[str] || PAYEE_NAME_SET[str] || fallbackCategory || "General";
+          return { merchant: str, rawCategory: mapped };
+        }
+
+        function parseShortDayMonth(dateStr, cycleKey) {
+          var mMap = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+          var parts = String(dateStr || "").trim().split(/\s+/);
+          if (parts.length < 2 || mMap[parts[1]] === undefined) return null;
+          var day = parseInt(parts[0], 10);
+          var mo = mMap[parts[1]];
+          var cyParts = String(cycleKey || "2026-11").split("-");
+          var cyYear = parseInt(cyParts[0], 10) || 2026;
+          var cyMonth = (parseInt(cyParts[1], 10) || 11) - 1;
+          var yr = cyYear;
+          if (cyMonth === 0 && mo === 11) yr = cyYear - 1;
+          else if (cyMonth === 11 && mo === 0) yr = cyYear + 1;
+          return new Date(yr, mo, day);
+        }
+
+        function findWeekKeyForDate(cycle, dateStr) {
+          var target = parseShortDayMonth(dateStr, cycle.key);
+          if (!target) return "week1";
+          for (var i = 0; i < WEEK_KEYS.length; i++) {
+            var wk = WEEK_KEYS[i];
+            var rangeStr = (cycle.weekDates && cycle.weekDates[wk]) || "";
+            var segs = rangeStr.split("–");
+            if (segs.length === 2) {
+              var d1 = parseShortDayMonth(segs[0], cycle.key);
+              var d2 = parseShortDayMonth(segs[1], cycle.key);
+              if (d1 && d2 && target >= d1 && target <= d2) return wk;
+            }
+          }
+          return "week1";
+        }
+
+        function isSalaryIncomeRow(row) {
+          return /boots management|salary|net pay/i.test(String(row && row.label || ""));
+        }
+
+        function buildInitialTemplates() {
+          var templates = {};
+          var fixedBaseline2026_11 = {
+            "LESSEL LIMITED": 1650.00,
+            "Ginger Energy Ltd": 75.00,
+            "EE": 193.20,
+            "Ealing Council": 163.00,
+            "E.ON Next": 72.70,
+            "Affinity Water": 48.00,
+            "Sky": 39.19,
+            "Hyperoptic": 38.00,
+            "The Three Tuns": 13.70,
+            "NHS Prescription Prepayment Certificate": 11.45,
+            "Extra": 3.00,
+            "Family Lender (Agreed Oct 8)": 335.98,
+            "Mum / Family Support": 0.00,
+            "StepChange DMP (Starts 1 Dec)": 0.00
+          };
+          Object.keys(REAL_MONZO.cycles).forEach(function (ck) {
+            var c = REAL_MONZO.cycles[ck];
+            var incPlan = {};
+            c.incomeRows.forEach(function (r) {
+              if (isSalaryIncomeRow(r)) {
+                incPlan[r.id] = Number(r.amount) || 0;
+              }
+            });
+            var fixPlan = {};
+            var seenFix = {};
+            c.fixedRows.forEach(function (r) {
+              var info = parseMerchantInfo(r.label);
+              if (ck === "2026-11" && fixedBaseline2026_11[info.merchant] !== undefined) {
+                fixPlan[info.merchant] = fixedBaseline2026_11[info.merchant];
+              } else {
+                fixPlan[info.merchant] = (fixPlan[info.merchant] || 0) + (Number(r.amount) || 0);
+              }
+              seenFix[info.merchant] = true;
+            });
+            if (ck === "2026-11") {
+              ["Family Lender (Agreed Oct 8)", "Mum / Family Support", "StepChange DMP (Starts 1 Dec)"].forEach(function (lbl) {
+                if (!seenFix[lbl]) fixPlan[lbl] = fixedBaseline2026_11[lbl];
+              });
+            }
+            var savTarget = ck === "2026-11" ? 300.00 : Math.max(0, Number(c.isaNetActual) || 0);
+            templates[ck] = {
+              incomePlan: incPlan,
+              fixedPlan: fixPlan,
+              savingPlan: {
+                "sav-isa": savTarget,
+                "sav-extra": 0.00
+              }
+            };
+          });
+          return templates;
+        }
+
+        var persisted = loadPersistedRules();
 
         var state = {
           activeSheet: "budget",
@@ -968,6 +1361,25 @@
           last12MonthsMonthly: REAL_MONZO.last12MonthsMonthly,
           yearlyComparison: REAL_MONZO.yearlyComparison,
           recurringSubs90d: REAL_MONZO.recurringSubs90d,
+          planTemplates: buildInitialTemplates(),
+          merchantRules: (persisted && persisted.merchantRules) ? persisted.merchantRules : {},
+          payeeRules: (persisted && persisted.payeeRules) ? persisted.payeeRules : {
+            "LESSEL LIMITED": "FIXED_FAMILY_RENT",
+            "Mum / Family Support": "FIXED_FAMILY_RENT",
+            "Family Lender": "DEBT_PLAN",
+            "StepChange DMP": "DEBT_PLAN",
+            "External Self-Transfer": "SELF_TRANSFER",
+            "Alhuda Khaleel": "FIXED_FAMILY_RENT",
+            "Marium Khan": "VARIABLE_PILLAR",
+            "Mahek Gadiyar": "VARIABLE_PILLAR",
+            "Mohima Zaman": "VARIABLE_PILLAR",
+            "DIPAL PATEL": "VARIABLE_PILLAR",
+            "IMGN HC LIMITED": "VARIABLE_PILLAR",
+            "MINISTRY OF JUSTICE HMCTS CENTRALISED BU": "VARIABLE_PILLAR"
+          },
+          rowOverrides: (persisted && persisted.rowOverrides) ? persisted.rowOverrides : {},
+          catFilterQuery: "",
+          catScopeMode: "all",
           savingPurpose: "£10,000 Financial Autonomy Floor — ring-fence 6-month runway before career or MSc pivot.",
           planNotes: "Payday signature: Boots Management (£3,133 net) funds Rent (£1,650), utilities & automated pots. Audit Superhuman, AI overlap & SK Ltd charges before renewal.",
           offlineBalances: {
@@ -1023,6 +1435,13 @@
           return sign + "£" + Math.abs(val).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
+        function gbpSigned(num) {
+          var val = Number(num || 0);
+          if (Math.abs(val) < 0.005) return "£0.00";
+          var sign = val > 0 ? "+" : "-";
+          return sign + "£" + Math.abs(val).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         function gbpWhole(num) {
           var val = Math.round(Number(num || 0));
           var sign = val < 0 ? "-" : "";
@@ -1058,6 +1477,50 @@
           }
         }
 
+        function resolveBucket(txId, merchantName, defaultBucket) {
+          if (state.rowOverrides[txId]) return state.rowOverrides[txId];
+          if (state.merchantRules[merchantName]) return state.merchantRules[merchantName];
+          return defaultBucket;
+        }
+
+        function getCycleTransactions(cycle) {
+          var list = [];
+          (cycle.fixedRows || []).forEach(function (r) {
+            var info = parseMerchantInfo(r.label, "Bills");
+            var wk = findWeekKeyForDate(cycle, r.date);
+            var bucket = resolveBucket(r.id, info.merchant, "FIXED");
+            list.push({
+              id: r.id,
+              date: r.date,
+              item: r.label,
+              merchant: info.merchant,
+              rawCategory: info.rawCategory,
+              amount: Number(r.amount) || 0,
+              weekKey: wk,
+              defaultBucket: "FIXED",
+              bucket: bucket
+            });
+          });
+          WEEK_KEYS.forEach(function (wk) {
+            (cycle.weekExpenses[wk] || []).forEach(function (tx) {
+              var info = parseMerchantInfo(tx.item, "General");
+              var bucket = resolveBucket(tx.id, info.merchant, tx.pillar || "UNEXPECTED");
+              list.push({
+                id: tx.id,
+                date: tx.date,
+                item: tx.item === "nan" ? "Monzo / Adjustment" : tx.item,
+                merchant: info.merchant,
+                rawCategory: info.rawCategory,
+                amount: Number(tx.amount) || 0,
+                weekKey: wk,
+                defaultBucket: tx.pillar || "UNEXPECTED",
+                bucket: bucket
+              });
+            });
+          });
+          return list;
+        }
+
         function countCycleTransactions(cycle) {
           var count = 0;
           WEEK_KEYS.forEach(function (wk) {
@@ -1066,46 +1529,149 @@
           return count + cycle.incomeRows.length + cycle.fixedRows.length;
         }
 
+        function setMerchantRule(merchantName, bucket) {
+          state.merchantRules[merchantName] = bucket;
+          // Clear row-level overrides for this merchant so every cycle & week updates consistently
+          Object.keys(state.cycles).forEach(function (ck) {
+            var c = state.cycles[ck];
+            (c.fixedRows || []).forEach(function (r) {
+              if (parseMerchantInfo(r.label, "Bills").merchant === merchantName) {
+                delete state.rowOverrides[r.id];
+              }
+            });
+            WEEK_KEYS.forEach(function (wk) {
+              (c.weekExpenses[wk] || []).forEach(function (tx) {
+                if (parseMerchantInfo(tx.item, "General").merchant === merchantName) {
+                  delete state.rowOverrides[tx.id];
+                }
+              });
+            });
+          });
+          savePersistedRules();
+        }
+
         function computeMetrics() {
           var cycle = getActiveCycle();
-          var totalIncome = cycle.incomeRows.reduce(function (acc, r) { return acc + (Number(r.amount) || 0); }, 0);
-          var totalFixed = cycle.fixedRows.reduce(function (acc, r) { return acc + (Number(r.amount) || 0); }, 0);
-          var totalAvailable = totalIncome - totalFixed;
-          var totalTargetSaving = cycle.savingRows.reduce(function (acc, r) { return acc + (Number(r.amount) || 0); }, 0);
-          var leftMonthProjected = totalAvailable - totalTargetSaving;
-          var leftWeekProjected = leftMonthProjected / 5;
+          var tpl = state.planTemplates[cycle.key] || { incomePlan: {}, fixedPlan: {}, savingPlan: { "sav-isa": 0, "sav-extra": 0 } };
+          var paydayInfo = computePaydayWindow(cycle.key);
 
-          var fixedPct = totalIncome > 0 ? Math.round((totalFixed / totalIncome) * 100) : 0;
-          var savingPct = totalIncome > 0 ? Math.round((totalTargetSaving / totalIncome) * 100) : 0;
-          var guiltFreePct = totalIncome > 0 ? Math.round((leftMonthProjected / totalIncome) * 100) : 0;
-
-          var weekTotals = {};
-          var monthPillars = { NEEDS: 0, WANTS: 0, CULTURE: 0, UNEXPECTED: 0 };
-          var totalVariableSpend = 0;
-
-          WEEK_KEYS.forEach(function (wk) {
-            var sums = { NEEDS: 0, WANTS: 0, CULTURE: 0, UNEXPECTED: 0, TOTAL: 0 };
-            (cycle.weekExpenses[wk] || []).forEach(function (tx) {
-              var amt = Number(tx.amount) || 0;
-              sums[tx.pillar] = (sums[tx.pillar] || 0) + amt;
-              sums.TOTAL += amt;
-              monthPillars[tx.pillar] = (monthPillars[tx.pillar] || 0) + amt;
-              totalVariableSpend += amt;
-            });
-            weekTotals[wk] = sums;
+          // Separate True Income vs Refund Offsets
+          var salaryRows = [];
+          var refundRows = [];
+          (cycle.incomeRows || []).forEach(function (r) {
+            if (isSalaryIncomeRow(r)) salaryRows.push(r);
+            else refundRows.push(r);
           });
 
-          var actualSaving = totalIncome - totalFixed - totalVariableSpend;
-          var actualRemainingBuffer = leftMonthProjected - totalVariableSpend;
-          var autoGoalReached = actualSaving >= totalTargetSaving;
+          var totalIncomeActual = salaryRows.reduce(function (acc, r) { return acc + (Number(r.amount) || 0); }, 0);
+          var totalRefundOffsets = refundRows.reduce(function (acc, r) { return acc + (Number(r.amount) || 0); }, 0);
+          var totalIncomePlanned = salaryRows.reduce(function (acc, r) {
+            var pv = tpl.incomePlan[r.id];
+            return acc + (pv !== undefined ? (Number(pv) || 0) : (Number(r.amount) || 0));
+          }, 0);
+
+          // Resolve all classified outflows for active cycle
+          var txList = getCycleTransactions(cycle);
+          var fixedActualByMerchant = {};
+          var fixedItemsActual = [];
+          var savingsExtraFromRules = 0;
+          var excludedTotal = 0;
+          var weekExpenseRows = { week1: [], week2: [], week3: [], week4: [], week5: [] };
+          var weekTotals = {};
+          WEEK_KEYS.forEach(function (wk) {
+            weekTotals[wk] = { NEEDS: 0, WANTS: 0, CULTURE: 0, UNEXPECTED: 0, TOTAL: 0 };
+          });
+          var monthPillars = { NEEDS: 0, WANTS: 0, CULTURE: 0, UNEXPECTED: 0 };
+          var grossVariableSpend = 0;
+
+          txList.forEach(function (tx) {
+            if (tx.bucket === "FIXED") {
+              fixedItemsActual.push(tx);
+              fixedActualByMerchant[tx.merchant] = (fixedActualByMerchant[tx.merchant] || 0) + tx.amount;
+            } else if (tx.bucket === "SAVINGS") {
+              savingsExtraFromRules += tx.amount;
+            } else if (tx.bucket === "EXCLUDED") {
+              excludedTotal += tx.amount;
+            } else {
+              var pil = PILLARS.indexOf(tx.bucket) !== -1 ? tx.bucket : "UNEXPECTED";
+              weekExpenseRows[tx.weekKey].push(tx);
+              weekTotals[tx.weekKey][pil] += tx.amount;
+              weekTotals[tx.weekKey].TOTAL += tx.amount;
+              monthPillars[pil] += tx.amount;
+              grossVariableSpend += tx.amount;
+            }
+          });
+
+          var netVariableSpend = grossVariableSpend - totalRefundOffsets;
+          var totalFixedActual = fixedItemsActual.reduce(function (acc, tx) { return acc + tx.amount; }, 0);
+
+          // Build Step 2 plan/reconciliation rows (all planned template merchants + any merchants moved to FIXED via rules)
+          var fixedPlanKeys = [];
+          var fixedKeySeen = {};
+          Object.keys(tpl.fixedPlan || {}).forEach(function (mName) {
+            // Only keep in Step 2 if currently FIXED or has a planned template amount while not moved elsewhere
+            var resolved = state.merchantRules[mName];
+            var hasActual = (fixedActualByMerchant[mName] || 0) > 0;
+            if (!resolved || resolved === "FIXED" || hasActual) {
+              fixedPlanKeys.push(mName);
+              fixedKeySeen[mName] = true;
+            }
+          });
+          Object.keys(fixedActualByMerchant).forEach(function (mName) {
+            if (!fixedKeySeen[mName]) {
+              fixedPlanKeys.push(mName);
+              fixedKeySeen[mName] = true;
+            }
+          });
+
+          var fixedPlanRows = fixedPlanKeys.map(function (mName) {
+            var act = fixedActualByMerchant[mName] || 0;
+            var planVal = tpl.fixedPlan[mName];
+            if (planVal === undefined) planVal = act;
+            var firstTx = fixedItemsActual.filter(function (t) { return t.merchant === mName; })[0];
+            return {
+              merchant: mName,
+              date: firstTx ? firstTx.date : "Recurring",
+              planned: Number(planVal) || 0,
+              actual: act
+            };
+          });
+
+          var totalFixedPlanned = fixedPlanRows.reduce(function (acc, r) { return acc + r.planned; }, 0);
+          var pendingFixedCount = fixedPlanRows.filter(function (r) { return r.planned > 0 && r.actual === 0; }).length;
+
+          // Step 3 Available (C)
+          var totalAvailablePlanned = totalIncomePlanned - totalFixedPlanned;
+          var totalAvailableActual = totalIncomeActual - totalFixedActual;
+
+          // Step 4 Saving (D): Plan vs Net Saving (Pot In - Pot Out + rule savings)
+          var planIsa = tpl.savingPlan["sav-isa"] !== undefined ? (Number(tpl.savingPlan["sav-isa"]) || 0) : 0;
+          var planExtra = tpl.savingPlan["sav-extra"] !== undefined ? (Number(tpl.savingPlan["sav-extra"]) || 0) : 0;
+          var totalSavingPlanned = planIsa + planExtra;
+          var actualIsaNet = Number(cycle.isaNetActual || 0);
+          var extraSavFromRows = (cycle.savingRows && cycle.savingRows[1]) ? (Number(cycle.savingRows[1].amount) || 0) : 0;
+          var actualSavingNet = actualIsaNet + extraSavFromRows + savingsExtraFromRules;
+
+          // Step 5 Guilt-Free Envelope (E = C - D)
+          var leftMonthPlanned = totalAvailablePlanned - totalSavingPlanned;
+          var leftWeekPlanned = leftMonthPlanned / 5;
+          var actualRemainingEnvelope = leftMonthPlanned - netVariableSpend;
+          var unallocatedSurplusActual = totalIncomeActual - totalFixedActual - actualSavingNet - netVariableSpend;
+
+          var fixedPctPlan = totalIncomePlanned > 0 ? Math.round((totalFixedPlanned / totalIncomePlanned) * 100) : 0;
+          var fixedPctActual = totalIncomeActual > 0 ? Math.round((totalFixedActual / totalIncomeActual) * 100) : 0;
+          var savingPctPlan = totalIncomePlanned > 0 ? Math.round((totalSavingPlanned / totalIncomePlanned) * 100) : 0;
+          var guiltFreePctPlan = totalIncomePlanned > 0 ? Math.round((leftMonthPlanned / totalIncomePlanned) * 100) : 0;
+
+          var autoGoalReached = actualSavingNet >= totalSavingPlanned;
           var goalReached = state.goalReachedOverride === null ? autoGoalReached : state.goalReachedOverride;
 
           var activeWeekKey = WEEK_KEYS.indexOf(state.activeSheet) !== -1 ? state.activeSheet : "week1";
           var activeWeekSpent = weekTotals[activeWeekKey].TOTAL;
-          var activeWeekRemaining = leftWeekProjected - activeWeekSpent;
+          var activeWeekRemaining = leftWeekPlanned - activeWeekSpent;
 
           var annualSavedSum = state.annualCashflow.reduce(function (acc, m) {
-            if (m.cycleKey && m.cycleKey === state.activeCycleKey) return acc + totalTargetSaving;
+            if (m.cycleKey && m.cycleKey === state.activeCycleKey) return acc + actualSavingNet;
             return acc + (Number(m.saving) || 0);
           }, 0);
 
@@ -1113,9 +1679,9 @@
             + (Number(state.offlineBalances.pension) || 0)
             - (Number(state.offlineBalances.stepChangeDmp) || 0);
 
-          var jarTotal = (Number(state.offlineBalances.externalSavings) || 0) + totalTargetSaving;
+          var jarTotal = (Number(state.offlineBalances.externalSavings) || 0) + Math.max(0, actualSavingNet);
           var jarPct = Math.min(100, Math.max(0, Math.round((jarTotal / state.annualTargetGate) * 100)));
-          var runwayMonths = totalFixed > 0 ? (jarTotal / totalFixed) : 0;
+          var runwayMonths = totalFixedActual > 0 ? (jarTotal / totalFixedActual) : 0;
 
           var prunedAnnual = state.recurringSubs90d.reduce(function (acc, s) {
             return acc + (s.prune ? (Number(s.annualised) || 0) : 0);
@@ -1123,20 +1689,38 @@
 
           return {
             cycle: cycle,
-            totalIncome: totalIncome,
-            totalFixed: totalFixed,
-            totalAvailable: totalAvailable,
-            totalTargetSaving: totalTargetSaving,
-            leftMonthProjected: leftMonthProjected,
-            leftWeekProjected: leftWeekProjected,
-            fixedPct: fixedPct,
-            savingPct: savingPct,
-            guiltFreePct: guiltFreePct,
+            paydayInfo: paydayInfo,
+            salaryRows: salaryRows,
+            refundRows: refundRows,
+            totalIncomePlanned: totalIncomePlanned,
+            totalIncomeActual: totalIncomeActual,
+            totalRefundOffsets: totalRefundOffsets,
+            fixedPlanRows: fixedPlanRows,
+            pendingFixedCount: pendingFixedCount,
+            totalFixedPlanned: totalFixedPlanned,
+            totalFixedActual: totalFixedActual,
+            totalAvailablePlanned: totalAvailablePlanned,
+            totalAvailableActual: totalAvailableActual,
+            planIsa: planIsa,
+            planExtra: planExtra,
+            totalSavingPlanned: totalSavingPlanned,
+            actualIsaNet: actualIsaNet,
+            extraSavFromRows: extraSavFromRows + savingsExtraFromRules,
+            actualSavingNet: actualSavingNet,
+            leftMonthPlanned: leftMonthPlanned,
+            leftWeekPlanned: leftWeekPlanned,
+            grossVariableSpend: grossVariableSpend,
+            netVariableSpend: netVariableSpend,
+            actualRemainingEnvelope: actualRemainingEnvelope,
+            unallocatedSurplusActual: unallocatedSurplusActual,
+            excludedTotal: excludedTotal,
+            fixedPctPlan: fixedPctPlan,
+            fixedPctActual: fixedPctActual,
+            savingPctPlan: savingPctPlan,
+            guiltFreePctPlan: guiltFreePctPlan,
+            weekExpenseRows: weekExpenseRows,
             weekTotals: weekTotals,
             monthPillars: monthPillars,
-            totalVariableSpend: totalVariableSpend,
-            actualSaving: actualSaving,
-            actualRemainingBuffer: actualRemainingBuffer,
             activeWeekKey: activeWeekKey,
             activeWeekRemaining: activeWeekRemaining,
             goalReached: goalReached,
@@ -1145,7 +1729,19 @@
             jarTotal: jarTotal,
             jarPct: jarPct,
             runwayMonths: runwayMonths,
-            prunedAnnual: prunedAnnual
+            prunedAnnual: prunedAnnual,
+            // Back-compat aliases
+            totalIncome: totalIncomeActual,
+            totalFixed: totalFixedActual,
+            totalTargetSaving: totalSavingPlanned,
+            leftMonthProjected: leftMonthPlanned,
+            leftWeekProjected: leftWeekPlanned,
+            totalVariableSpend: netVariableSpend,
+            actualSaving: actualSavingNet,
+            actualRemainingBuffer: actualRemainingEnvelope,
+            fixedPct: fixedPctActual,
+            savingPct: savingPctPlan,
+            guiltFreePct: guiltFreePctPlan
           };
         }
 
@@ -1209,31 +1805,31 @@
             {
               cls: "",
               label: "Total Income (A)",
-              value: gbp(metrics.totalIncome),
-              sub: metrics.cycle.label + " • " + metrics.cycle.dateRange
+              value: gbp(metrics.totalIncomeActual),
+              sub: "Plan: " + gbp(metrics.totalIncomePlanned) + " • " + metrics.cycle.label
             },
             {
               cls: "is-fixed",
-              label: "Fixed & Debt Floor (B)",
-              value: gbp(metrics.totalFixed),
-              sub: metrics.fixedPct + "% • Rent, Bills & Debt Floor (" + metrics.cycle.fixedRows.length + " items)"
+              label: "Fixed & Family Floor (B)",
+              value: gbp(metrics.totalFixedActual),
+              sub: "Plan: " + gbp(metrics.totalFixedPlanned) + " • " + metrics.fixedPctActual + "% (" + metrics.pendingFixedCount + " pending)"
             },
             {
               cls: "is-saving",
-              label: "Target Saving (D)",
-              value: gbp(metrics.totalTargetSaving),
-              sub: metrics.savingPct + "% • £10k Jar: " + gbpWhole(metrics.jarTotal) + " (" + metrics.runwayMonths.toFixed(1) + " mos)"
+              label: "Net Saving (D · Pot In−Out)",
+              value: gbpSigned(metrics.actualSavingNet),
+              sub: "Target: " + gbp(metrics.totalSavingPlanned) + " • £10k Jar: " + gbpWhole(metrics.jarTotal) + " (" + metrics.runwayMonths.toFixed(1) + " mos)"
             },
             {
               cls: "is-variable",
-              label: "Monthly Guilt-Free (E = A−B−D)",
-              value: gbp(metrics.leftMonthProjected),
-              sub: "Left to spend: " + gbp(metrics.actualRemainingBuffer) + " after " + gbp(metrics.totalVariableSpend) + " spent"
+              label: "Variable Kakeibo (E = A−B−D)",
+              value: gbp(metrics.leftMonthPlanned),
+              sub: "Net spent: " + gbp(metrics.netVariableSpend) + (metrics.totalRefundOffsets > 0 ? " (after -" + gbp(metrics.totalRefundOffsets) + " refunds)" : "") + " • Left: " + gbp(metrics.actualRemainingEnvelope)
             },
             {
               cls: "is-weekly",
-              label: "Weekly Allowance (E ÷ 5)",
-              value: gbp(metrics.leftWeekProjected) + " / wk",
+              label: "Weekly Safe Pace (E ÷ 5)",
+              value: gbp(metrics.leftWeekPlanned) + " / wk",
               sub: WEEK_LABELS[metrics.activeWeekKey] + " remaining: " + gbp(metrics.activeWeekRemaining)
             }
           ];
@@ -1292,95 +1888,136 @@
           return band;
         }
 
+        function makeReconciledBadge(planned, actual, isNetPot) {
+          if (isNetPot) {
+            if (actual < 0) {
+              return el("span", { className: "kakeibo-rec-badge is-neg" }, "Net " + gbp(actual));
+            }
+            if (actual > 0) {
+              return el("span", { className: "kakeibo-rec-badge is-paid" }, "✓ Net +" + gbp(actual));
+            }
+            return el("span", { className: "kakeibo-rec-badge is-pending" }, planned > 0 ? ("○ Pending " + gbp(planned)) : "£0.00");
+          }
+          if (actual > 0) {
+            return el("span", { className: "kakeibo-rec-badge is-paid" }, "✓ Paid " + gbp(actual));
+          }
+          if (planned > 0) {
+            return el("span", { className: "kakeibo-rec-badge is-pending" }, "○ Pending " + gbp(planned));
+          }
+          return el("span", { className: "kakeibo-rec-badge is-pending" }, "—");
+        }
+
         function buildBudgetSheet(metrics) {
           var cycle = metrics.cycle;
+          var tpl = state.planTemplates[cycle.key] || { incomePlan: {}, fixedPlan: {}, savingPlan: {} };
           var wrap = el("div");
           wrap.appendChild(makeSheetHeader("Monthly Plan — Spending Plan (Steps 1–6)", makeMonthBox()));
 
+          // Exact Payday Window Subtitle (28th Rule + Monzo Paid Early -1 Working Day at 16:00)
+          var paydayBanner = el("div", { className: "kakeibo-payday-banner", id: "payday-window-subtitle" });
+          paydayBanner.appendChild(el("span", null, metrics.paydayInfo.subtitle));
+          paydayBanner.appendChild(el("span", { className: "subtle" }, "Monzo Data: " + cycle.dateRange));
+          wrap.appendChild(paydayBanner);
+
           var grid = el("div", { className: "kakeibo-budget-grid" });
 
-          // LEFT COLUMN: Step 1 (Income A), Step 2 (Fixed & Debt B), Step 3 (Available C), Offline Balances (30s)
+          // LEFT COLUMN: Step 1 (Planned Income A_plan), Step 2 (Planned Fixed & Family Floor B_plan), Step 3 (Available C), Offline Balances
           var leftCol = el("div");
 
-          // STEP 1 — How much money do you have coming in? (TOTAL A)
-          var step1Box = el("div", { className: "kakeibo-ruled-box" });
-          step1Box.appendChild(makeStepBand(1, "How much money do you have coming in?", "TOTAL (A)"));
+          // STEP 1 — Planned Income A_plan + Live Reconciled Status
+          var step1Box = el("div", { className: "kakeibo-ruled-box table-responsive" });
+          step1Box.appendChild(makeStepBand(1, "How much money do you have coming in?", "A_plan vs Reconciled"));
           var incTable = el("table", { className: "kakeibo-table" });
           var incHead = el("thead");
           var incHeadTr = el("tr");
-          incHeadTr.appendChild(el("th", { scope: "col", style: "width: 22%;" }, "DATE"));
+          incHeadTr.appendChild(el("th", { scope: "col", style: "width: 18%;" }, "DUE"));
           incHeadTr.appendChild(el("th", { scope: "col" }, "SOURCE"));
-          incHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "AMOUNT"));
+          incHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "PLANNED £"));
+          incHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "RECONCILED"));
           incHead.appendChild(incHeadTr);
           incTable.appendChild(incHead);
 
           var incBody = el("tbody");
-          cycle.incomeRows.forEach(function (row) {
+          metrics.salaryRows.forEach(function (row) {
             var tr = el("tr");
             tr.appendChild(el("td", { className: "kakeibo-item-date" }, row.date));
             tr.appendChild(el("td", null, row.label));
-            var tdAmt = el("td", { className: "kakeibo-num" });
+            var tdPlan = el("td", { className: "kakeibo-num" });
+            var curPlan = tpl.incomePlan[row.id] !== undefined ? Number(tpl.incomePlan[row.id]) : Number(row.amount);
             var inp = el("input", {
               type: "number",
               step: "10",
               min: "0",
               className: "kakeibo-inline-amount",
-              value: Number(row.amount).toFixed(2),
-              "aria-label": "Income amount for " + row.label
+              value: curPlan.toFixed(2),
+              "aria-label": "Planned income for " + row.label
             });
             inp.addEventListener("change", function () {
-              row.amount = Math.max(0, parseFloat(inp.value) || 0);
+              tpl.incomePlan[row.id] = Math.max(0, parseFloat(inp.value) || 0);
               renderAll();
             });
-            tdAmt.appendChild(inp);
-            tr.appendChild(tdAmt);
+            tdPlan.appendChild(inp);
+            tr.appendChild(tdPlan);
+            var tdRec = el("td", { className: "kakeibo-num" });
+            tdRec.appendChild(makeReconciledBadge(curPlan, Number(row.amount) || 0, false));
+            tr.appendChild(tdRec);
             incBody.appendChild(tr);
           });
           var incTotTr = el("tr", { className: "is-total-row" });
-          incTotTr.appendChild(el("td", { colspan: "2" }, "TOTAL (A)"));
-          incTotTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalIncome)));
+          incTotTr.appendChild(el("td", { colspan: "2" }, "TOTAL (A_plan)"));
+          incTotTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalIncomePlanned)));
+          incTotTr.appendChild(el("td", { className: "kakeibo-num" }, "✓ Paid " + gbp(metrics.totalIncomeActual)));
           incBody.appendChild(incTotTr);
           incTable.appendChild(incBody);
           step1Box.appendChild(incTable);
+          if (metrics.totalRefundOffsets > 0) {
+            var refList = metrics.refundRows.map(function (r) { return r.label + " " + gbp(r.amount); }).join(", ");
+            step1Box.appendChild(el("div", { className: "kakeibo-mono subtle px-3 py-2 border-top", style: "font-size: 0.71rem;" }, "Refund offsets applied to Variable Spend (E): -" + gbp(metrics.totalRefundOffsets) + " (" + refList + ")"));
+          }
           leftCol.appendChild(step1Box);
 
-          // STEP 2 — How much money do you have going out? (TOTAL B)
-          var step2Box = el("div", { className: "kakeibo-ruled-box" });
-          step2Box.appendChild(makeStepBand(2, "How much money do you have going out?", "Fixed Floor " + metrics.fixedPct + "% (Ramit 50–60%)"));
+          // STEP 2 — Planned Fixed & Family Floor B_plan + Live Reconciled Status
+          var step2Box = el("div", { className: "kakeibo-ruled-box table-responsive" });
+          step2Box.appendChild(makeStepBand(2, "Fixed & Family Floor (B_plan)", "Floor " + metrics.fixedPctPlan + "% of A_plan"));
           var fixTable = el("table", { className: "kakeibo-table" });
           var fixHead = el("thead");
           var fixHeadTr = el("tr");
-          fixHeadTr.appendChild(el("th", { scope: "col", style: "width: 22%;" }, "DATE"));
-          fixHeadTr.appendChild(el("th", { scope: "col" }, "CATEGORY"));
-          fixHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "AMOUNT"));
+          fixHeadTr.appendChild(el("th", { scope: "col", style: "width: 18%;" }, "DUE"));
+          fixHeadTr.appendChild(el("th", { scope: "col" }, "CATEGORY / PAYEE"));
+          fixHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "PLANNED £"));
+          fixHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "RECONCILED"));
           fixHead.appendChild(fixHeadTr);
           fixTable.appendChild(fixHead);
 
           var fixBody = el("tbody");
-          cycle.fixedRows.forEach(function (row) {
+          metrics.fixedPlanRows.forEach(function (row) {
             var tr = el("tr");
             tr.appendChild(el("td", { className: "kakeibo-item-date" }, row.date));
-            tr.appendChild(el("td", null, row.label));
-            var tdAmt = el("td", { className: "kakeibo-num" });
+            tr.appendChild(el("td", null, row.merchant));
+            var tdPlan = el("td", { className: "kakeibo-num" });
             var inp = el("input", {
               type: "number",
               step: "10",
               min: "0",
               className: "kakeibo-inline-amount",
-              value: Number(row.amount).toFixed(2),
-              "aria-label": "Fixed expense amount for " + row.label
+              value: Number(row.planned).toFixed(2),
+              "aria-label": "Planned fixed amount for " + row.merchant
             });
             inp.addEventListener("change", function () {
-              row.amount = Math.max(0, parseFloat(inp.value) || 0);
+              tpl.fixedPlan[row.merchant] = Math.max(0, parseFloat(inp.value) || 0);
               renderAll();
             });
-            tdAmt.appendChild(inp);
-            tr.appendChild(tdAmt);
+            tdPlan.appendChild(inp);
+            tr.appendChild(tdPlan);
+            var tdRec = el("td", { className: "kakeibo-num" });
+            tdRec.appendChild(makeReconciledBadge(row.planned, row.actual, false));
+            tr.appendChild(tdRec);
             fixBody.appendChild(tr);
           });
           var fixTotTr = el("tr", { className: "is-total-row" });
-          fixTotTr.appendChild(el("td", { colspan: "2" }, "TOTAL (B)"));
-          fixTotTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalFixed)));
+          fixTotTr.appendChild(el("td", { colspan: "2" }, "TOTAL (B_plan)"));
+          fixTotTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalFixedPlanned)));
+          fixTotTr.appendChild(el("td", { className: "kakeibo-num" }, "✓ Paid " + gbp(metrics.totalFixedActual)));
           fixBody.appendChild(fixTotTr);
           fixTable.appendChild(fixBody);
           step2Box.appendChild(fixTable);
@@ -1388,17 +2025,21 @@
 
           // STEP 3 — How much money do you have available to you? (TOTAL C = A - B)
           var step3Box = el("div", { className: "kakeibo-ruled-box" });
-          step3Box.appendChild(makeStepBand(3, "How much money do you have available to you?", "TOTAL (C)"));
+          step3Box.appendChild(makeStepBand(3, "How much money do you have available to you?", "TOTAL (C_plan)"));
           var eqC = el("div", { className: "kakeibo-equation-bar is-result" });
-          eqC.appendChild(el("span", { className: "kakeibo-eq-term" }, "TOTAL (A) " + gbp(metrics.totalIncome)));
+          eqC.appendChild(el("span", { className: "kakeibo-eq-term" }, "A_plan " + gbp(metrics.totalIncomePlanned)));
           eqC.appendChild(el("span", null, "−"));
-          eqC.appendChild(el("span", { className: "kakeibo-eq-term" }, "TOTAL (B) " + gbp(metrics.totalFixed)));
+          eqC.appendChild(el("span", { className: "kakeibo-eq-term" }, "B_plan " + gbp(metrics.totalFixedPlanned)));
           eqC.appendChild(el("span", null, "="));
           var resC = el("span", { className: "kakeibo-eq-term" });
-          resC.appendChild(el("span", null, "TOTAL (C)"));
-          resC.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.totalAvailable)));
+          resC.appendChild(el("span", null, "C_plan"));
+          resC.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.totalAvailablePlanned)));
           eqC.appendChild(resC);
           step3Box.appendChild(eqC);
+          var eqCAct = el("div", { className: "kakeibo-equation-bar" });
+          eqCAct.appendChild(el("span", { className: "subtle" }, "Settled actual (A_act − B_act): " + gbp(metrics.totalIncomeActual) + " − " + gbp(metrics.totalFixedActual)));
+          eqCAct.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.totalAvailableActual)));
+          step3Box.appendChild(eqCAct);
           leftCol.appendChild(step3Box);
 
           // 30-SECOND OFFLINE BALANCES CHECK-IN (External Savings, Pension, StepChange DMP)
@@ -1452,20 +2093,24 @@
           // RIGHT COLUMN: Step 4 (Save D + What for?), Step 5 (Guilt-free E), Step 6 (Notes -> JournalStore)
           var rightCol = el("div");
 
-          // STEP 4 — How much do you want to save? (TOTAL D) + What for?
-          var step4Box = el("div", { className: "kakeibo-ruled-box" });
-          step4Box.appendChild(makeStepBand(4, "How much do you want to save?", "Pay Yourself First · " + metrics.savingPct + "% of A"));
+          // STEP 4 — How much do you want to save? (TOTAL D_plan vs Pot In − Pot Out) + What for?
+          var step4Box = el("div", { className: "kakeibo-ruled-box table-responsive" });
+          step4Box.appendChild(makeStepBand(4, "How much do you want to save?", "Pay Yourself First · " + metrics.savingPctPlan + "% of A_plan"));
           var savTable = el("table", { className: "kakeibo-table" });
           var savHead = el("thead");
           var savHeadTr = el("tr");
-          savHeadTr.appendChild(el("th", { scope: "col", style: "width: 22%;" }, "DATE"));
-          savHeadTr.appendChild(el("th", { scope: "col" }, "TARGET SAVING"));
-          savHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "AMOUNT"));
+          savHeadTr.appendChild(el("th", { scope: "col", style: "width: 18%;" }, "DATE"));
+          savHeadTr.appendChild(el("th", { scope: "col" }, "TARGET SAVING (D)"));
+          savHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "PLANNED £"));
+          savHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "RECONCILED"));
           savHead.appendChild(savHeadTr);
           savTable.appendChild(savHead);
 
           var savBody = el("tbody");
-          cycle.savingRows.forEach(function (row) {
+          [
+            { key: "sav-isa", date: metrics.paydayInfo.startStr.split(" ")[0] + " " + metrics.paydayInfo.startStr.split(" ")[1], label: "Savings - ISA Pot (Pot In − Pot Out)", planned: metrics.planIsa, actual: metrics.actualIsaNet, isNetPot: true },
+            { key: "sav-extra", date: "Cycle", label: "£10k Freedom Floor Extra", planned: metrics.planExtra, actual: metrics.extraSavFromRows, isNetPot: false }
+          ].forEach(function (row) {
             var tr = el("tr");
             tr.appendChild(el("td", { className: "kakeibo-item-date" }, row.date));
             tr.appendChild(el("td", null, row.label));
@@ -1475,20 +2120,24 @@
               step: "10",
               min: "0",
               className: "kakeibo-inline-amount",
-              value: Number(row.amount).toFixed(2),
-              "aria-label": "Target saving amount for " + row.label
+              value: Number(row.planned).toFixed(2),
+              "aria-label": "Planned target saving for " + row.label
             });
             inp.addEventListener("change", function () {
-              row.amount = Math.max(0, parseFloat(inp.value) || 0);
+              tpl.savingPlan[row.key] = Math.max(0, parseFloat(inp.value) || 0);
               renderAll();
             });
             tdAmt.appendChild(inp);
             tr.appendChild(tdAmt);
+            var tdRec = el("td", { className: "kakeibo-num" });
+            tdRec.appendChild(makeReconciledBadge(row.planned, row.actual, row.isNetPot));
+            tr.appendChild(tdRec);
             savBody.appendChild(tr);
           });
           var savTotTr = el("tr", { className: "is-total-row" });
-          savTotTr.appendChild(el("td", { colspan: "2" }, "TOTAL (D)"));
-          savTotTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalTargetSaving)));
+          savTotTr.appendChild(el("td", { colspan: "2" }, "TOTAL (D_plan)"));
+          savTotTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalSavingPlanned)));
+          savTotTr.appendChild(el("td", { className: "kakeibo-num" }, "Net " + gbpSigned(metrics.actualSavingNet)));
           savBody.appendChild(savTotTr);
           savTable.appendChild(savBody);
           step4Box.appendChild(savTable);
@@ -1513,27 +2162,27 @@
 
           // STEP 5 — How much can you spend guilt-free? (TOTAL E)
           var step5Box = el("div", { className: "kakeibo-ruled-box" });
-          step5Box.appendChild(makeStepBand(5, "How much can you spend guilt-free?", "Variable Envelope · " + metrics.guiltFreePct + "% of A"));
+          step5Box.appendChild(makeStepBand(5, "How much can you spend guilt-free?", "Variable Envelope · " + metrics.guiltFreePctPlan + "% of A_plan"));
 
           var eqE = el("div", { className: "kakeibo-equation-bar is-result" });
-          eqE.appendChild(el("span", { className: "kakeibo-eq-term" }, "TOTAL (C) " + gbp(metrics.totalAvailable)));
+          eqE.appendChild(el("span", { className: "kakeibo-eq-term" }, "C_plan " + gbp(metrics.totalAvailablePlanned)));
           eqE.appendChild(el("span", null, "−"));
-          eqE.appendChild(el("span", { className: "kakeibo-eq-term" }, "TOTAL (D) " + gbp(metrics.totalTargetSaving)));
+          eqE.appendChild(el("span", { className: "kakeibo-eq-term" }, "D_plan " + gbp(metrics.totalSavingPlanned)));
           eqE.appendChild(el("span", null, "="));
           var resE = el("span", { className: "kakeibo-eq-term" });
-          resE.appendChild(el("span", null, "TOTAL (E) PER MONTH"));
-          resE.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.leftMonthProjected)));
+          resE.appendChild(el("span", null, "E_plan PER MONTH"));
+          resE.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.leftMonthPlanned)));
           eqE.appendChild(resE);
           step5Box.appendChild(eqE);
 
           var eqW = el("div", { className: "kakeibo-equation-bar" });
-          eqW.appendChild(el("span", { className: "kakeibo-eq-term" }, "TOTAL (E) " + gbp(metrics.leftMonthProjected)));
+          eqW.appendChild(el("span", { className: "kakeibo-eq-term" }, "E_plan " + gbp(metrics.leftMonthPlanned)));
           eqW.appendChild(el("span", null, "÷"));
           eqW.appendChild(el("span", { className: "kakeibo-eq-term" }, "N° OF WEEKS (5)"));
           eqW.appendChild(el("span", null, "="));
           var resW = el("span", { className: "kakeibo-eq-term" });
-          resW.appendChild(el("span", null, "TOTAL PER WEEK"));
-          resW.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.leftWeekProjected)));
+          resW.appendChild(el("span", null, "SAFE PACE / WEEK"));
+          resW.appendChild(el("span", { className: "kakeibo-eq-val" }, gbp(metrics.leftWeekPlanned)));
           eqW.appendChild(resW);
           step5Box.appendChild(eqW);
           rightCol.appendChild(step5Box);
@@ -1594,7 +2243,7 @@
           table.appendChild(thead);
 
           var tbody = el("tbody");
-          var rows = cycle.weekExpenses[weekKey] || [];
+          var rows = metrics.weekExpenseRows[weekKey] || [];
           if (!rows.length) {
             var emptyTr = el("tr");
             emptyTr.appendChild(el("td", { colspan: "5", className: "subtle" }, "No non-pot external variable spending recorded in " + WEEK_LABELS[weekKey] + " of this Monzo cycle."));
@@ -1604,11 +2253,11 @@
               var tr = el("tr");
               var tdItem = el("td");
               tdItem.appendChild(el("div", { className: "kakeibo-item-name" }, tx.item));
-              tdItem.appendChild(el("div", { className: "kakeibo-item-date" }, tx.date));
+              tdItem.appendChild(el("div", { className: "kakeibo-item-date" }, tx.date + (state.merchantRules[tx.merchant] ? " · Rule override" : "")));
               tr.appendChild(tdItem);
 
               PILLARS.forEach(function (p) {
-                var isMatch = tx.pillar === p;
+                var isMatch = tx.bucket === p;
                 var td = el("td", { className: "kakeibo-pillar-cell" });
                 var btn = el("button", {
                   type: "button",
@@ -1617,7 +2266,8 @@
                   "aria-label": (isMatch ? p + " active: " : "Move ") + tx.item + " " + gbp(tx.amount) + " to " + p
                 }, isMatch ? gbp(tx.amount) : "·");
                 btn.addEventListener("click", function () {
-                  tx.pillar = p;
+                  state.rowOverrides[tx.id] = p;
+                  savePersistedRules();
                   renderAll();
                 });
                 td.appendChild(btn);
@@ -1773,40 +2423,96 @@
             mBody.appendChild(tr);
           });
           var totTr = el("tr", { className: "is-total-row" });
-          totTr.appendChild(el("td", null, "TOTAL"));
+          totTr.appendChild(el("td", null, metrics.totalRefundOffsets > 0 ? "GROSS VARIABLE SPEND" : "TOTAL"));
           PILLARS.forEach(function (p) {
             totTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.monthPillars[p])));
           });
-          totTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.totalVariableSpend)));
+          totTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.grossVariableSpend)));
           mBody.appendChild(totTr);
+          if (metrics.totalRefundOffsets > 0) {
+            var refTr = el("tr");
+            refTr.appendChild(el("td", { colspan: "5" }, "REFUND OFFSETS APPLIED (" + metrics.refundRows.map(function (r) { return r.label; }).join(", ") + ")"));
+            refTr.appendChild(el("td", { className: "kakeibo-num kakeibo-var-pos" }, "-" + gbp(metrics.totalRefundOffsets)));
+            mBody.appendChild(refTr);
+            var netTr = el("tr", { className: "is-highlight-row" });
+            netTr.appendChild(el("td", { colspan: "5" }, "NET VARIABLE KAKEIBO SPEND (E)"));
+            netTr.appendChild(el("td", { className: "kakeibo-num" }, gbp(metrics.netVariableSpend)));
+            mBody.appendChild(netTr);
+          }
           matTable.appendChild(mBody);
           matBox.appendChild(matTable);
           wrap.appendChild(matBox);
 
-          // 2. SUMMARY (PROJECTION vs ACTUAL) alongside SAVING GOAL REACHED? YES/NO
+          // 2. END-OF-MONTH RECONCILIATION (START-OF-MONTH PLAN | END-OF-MONTH ACTUAL | VARIANCE) alongside SAVING GOAL REACHED?
           var mid = el("div", { className: "kakeibo-result-mid" });
 
           var compBox = el("div", { className: "kakeibo-ruled-box mb-0 table-responsive" });
           var compTable = el("table", { className: "kakeibo-table" });
           var cHead = el("thead");
           var cHeadTr = el("tr");
-          cHeadTr.appendChild(el("th", { scope: "col" }, "SUMMARY"));
-          cHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "PROJECTION"));
-          cHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "ACTUAL"));
+          cHeadTr.appendChild(el("th", { scope: "col" }, "ITEM"));
+          cHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "START-OF-MONTH PLAN"));
+          cHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "END-OF-MONTH ACTUAL"));
+          cHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "VARIANCE (+/-)"));
           cHead.appendChild(cHeadTr);
           compTable.appendChild(cHead);
           var cBody = el("tbody");
+          var planSurplus = metrics.totalIncomePlanned - metrics.totalFixedPlanned - metrics.totalSavingPlanned - metrics.leftMonthPlanned;
           [
-            { label: "INCOME (A)", proj: gbp(metrics.totalIncome), act: gbp(metrics.totalIncome), cls: "" },
-            { label: "FIXED & DEBT FLOOR (B)", proj: gbp(metrics.totalFixed), act: gbp(metrics.totalFixed), cls: "" },
-            { label: "SAVING (D)", proj: gbp(metrics.totalTargetSaving), act: gbp(metrics.actualSaving), cls: "" },
-            { label: "GUILT-FREE / LEFT FOR MONTH (E)", proj: gbp(metrics.leftMonthProjected), act: gbp(metrics.actualRemainingBuffer), cls: "is-highlight-row" },
-            { label: "WEEKLY ALLOWANCE (E ÷ 5)", proj: gbp(metrics.leftWeekProjected), act: gbp(metrics.actualRemainingBuffer / 5), cls: "is-highlight-row" }
+            {
+              label: "INCOME (A)",
+              plan: metrics.totalIncomePlanned,
+              act: metrics.totalIncomeActual,
+              varVal: metrics.totalIncomeActual - metrics.totalIncomePlanned,
+              favorablePositive: true,
+              cls: ""
+            },
+            {
+              label: "FIXED & FAMILY FLOOR (B)",
+              plan: metrics.totalFixedPlanned,
+              act: metrics.totalFixedActual,
+              varVal: metrics.totalFixedActual - metrics.totalFixedPlanned,
+              favorablePositive: false,
+              cls: ""
+            },
+            {
+              label: "NET SAVING TO FREEDOM FLOOR (D) [Pot In − Pot Out]",
+              plan: metrics.totalSavingPlanned,
+              act: metrics.actualSavingNet,
+              varVal: metrics.actualSavingNet - metrics.totalSavingPlanned,
+              favorablePositive: true,
+              cls: ""
+            },
+            {
+              label: "VARIABLE KAKEIBO SPEND (E) [Net of Refunds]",
+              plan: metrics.leftMonthPlanned,
+              act: metrics.netVariableSpend,
+              varVal: metrics.netVariableSpend - metrics.leftMonthPlanned,
+              favorablePositive: false,
+              cls: ""
+            },
+            {
+              label: "UNALLOCATED / SURPLUS BUFFER",
+              plan: planSurplus,
+              act: metrics.unallocatedSurplusActual,
+              varVal: metrics.unallocatedSurplusActual - planSurplus,
+              favorablePositive: true,
+              cls: "is-highlight-row"
+            }
           ].forEach(function (row) {
             var tr = el("tr", row.cls ? { className: row.cls } : null);
             tr.appendChild(el("td", null, row.label));
-            tr.appendChild(el("td", { className: "kakeibo-num" }, row.proj));
-            tr.appendChild(el("td", { className: "kakeibo-num" }, row.act));
+            tr.appendChild(el("td", { className: "kakeibo-num" }, gbp(row.plan)));
+            tr.appendChild(el("td", { className: "kakeibo-num" }, gbp(row.act)));
+            var varCls = "kakeibo-num ";
+            if (Math.abs(row.varVal) < 0.005) {
+              varCls += "kakeibo-var-zero";
+            } else if ((row.varVal > 0 && row.favorablePositive) || (row.varVal < 0 && !row.favorablePositive)) {
+              varCls += "kakeibo-var-pos";
+            } else {
+              varCls += "kakeibo-var-neg";
+            }
+            tr.appendChild(el("td", { className: varCls }, gbpSigned(row.varVal)));
             cBody.appendChild(tr);
           });
           compTable.appendChild(cBody);
@@ -2069,10 +2775,76 @@
           return wrap;
         }
 
-        function buildCategoriesSheet() {
-          var wrap = el("div");
-          wrap.appendChild(makeSheetHeader("Spending Categories", el("span", { className: "kakeibo-mono subtle", style: "font-size: 0.76rem;" }, "4 Kakeibo Pillars & Conscious Spending Plan")));
+        function aggregateMerchants(scopeMode, activeCycleKey) {
+          var map = {};
+          var keys = scopeMode === "active" ? [activeCycleKey] : Object.keys(state.cycles);
+          keys.forEach(function (ck) {
+            var c = state.cycles[ck];
+            if (!c) return;
+            getCycleTransactions(c).forEach(function (tx) {
+              if (!map[tx.merchant]) {
+                map[tx.merchant] = {
+                  merchant: tx.merchant,
+                  rawCategory: tx.rawCategory,
+                  count: 0,
+                  total: 0,
+                  defaultBucket: tx.defaultBucket
+                };
+              }
+              map[tx.merchant].count += 1;
+              map[tx.merchant].total += tx.amount;
+              if (map[tx.merchant].rawCategory === "General" && tx.rawCategory !== "General") {
+                map[tx.merchant].rawCategory = tx.rawCategory;
+              }
+            });
+          });
+          return Object.keys(map).map(function (k) {
+            var entry = map[k];
+            entry.effectiveBucket = state.merchantRules[entry.merchant] || entry.defaultBucket;
+            return entry;
+          }).sort(function (a, b) { return b.total - a.total; });
+        }
 
+        function aggregatePayees() {
+          var seedList = [
+            { name: "LESSEL LIMITED", raw: "Faster Payment · Rent & Housing", defaultClass: "FIXED_FAMILY_RENT" },
+            { name: "Mum / Family Support", raw: "Faster Payment · Standing Order Template", defaultClass: "FIXED_FAMILY_RENT" },
+            { name: "Family Lender", raw: "Faster Payment · Agreed £335.98/mo", defaultClass: "DEBT_PLAN" },
+            { name: "StepChange DMP", raw: "Direct Debit / Faster Payment · 1st of month", defaultClass: "DEBT_PLAN" },
+            { name: "External Self-Transfer", raw: "Own Account Sweep · Savings / External ISA", defaultClass: "SELF_TRANSFER" },
+            { name: "Alhuda Khaleel", raw: "General / Faster Payment", defaultClass: "FIXED_FAMILY_RENT" },
+            { name: "Marium Khan", raw: "General / Faster Payment", defaultClass: "VARIABLE_PILLAR" },
+            { name: "Mahek Gadiyar", raw: "General / Faster Payment", defaultClass: "VARIABLE_PILLAR" },
+            { name: "Mohima Zaman", raw: "General / Faster Payment", defaultClass: "VARIABLE_PILLAR" },
+            { name: "DIPAL PATEL", raw: "General / Faster Payment", defaultClass: "VARIABLE_PILLAR" },
+            { name: "IMGN HC LIMITED", raw: "General / Faster Payment", defaultClass: "VARIABLE_PILLAR" },
+            { name: "MINISTRY OF JUSTICE HMCTS CENTRALISED BU", raw: "General / Court Fee", defaultClass: "VARIABLE_PILLAR" }
+          ];
+          var totals = {};
+          Object.keys(state.cycles).forEach(function (ck) {
+            getCycleTransactions(state.cycles[ck]).forEach(function (tx) {
+              if (!totals[tx.merchant]) totals[tx.merchant] = { count: 0, total: 0 };
+              totals[tx.merchant].count += 1;
+              totals[tx.merchant].total += tx.amount;
+            });
+          });
+          return seedList.map(function (p) {
+            var stat = totals[p.name] || { count: 0, total: 0 };
+            return {
+              name: p.name,
+              raw: p.raw,
+              count: stat.count,
+              total: stat.total,
+              activeClass: state.payeeRules[p.name] || p.defaultClass
+            };
+          });
+        }
+
+        function buildCategoriesSheet(metrics) {
+          var wrap = el("div");
+          wrap.appendChild(makeSheetHeader("Spending Categories & Rules", el("span", { className: "kakeibo-mono subtle", style: "font-size: 0.76rem;" }, "4 Kakeibo Pillars & Persistent Merchant Overrides")));
+
+          // Keep 2x2 Kakebo SPENDING CATEGORIES reference grid at the top
           var grid = el("div", { className: "kakeibo-cat-grid" });
           var defs = [
             { title: "NEEDS (Essential Living)", items: ["Groceries (Lidl, Sainsbury's, Aldi)", "Housing (LESSEL LIMITED Rent & Ealing Council)", "Transport (TfL Oyster & Rail)", "Debt Plan (StepChange DMP / Loan Clearance)", "Utilities (Ginger Energy, E.ON Next, Affinity Water)"] },
@@ -2096,6 +2868,168 @@
           exclNote.appendChild(el("div", { className: "kakeibo-mono", style: "font-size: 0.76rem; font-weight: 600;" }, "Excluded from Weekly Burn — 8,107 Internal Monzo Pot Transfers"));
           exclNote.appendChild(el("p", { className: "subtle mb-0 mt-1", style: "font-size: 0.82rem;" }, "Automated Monzo Pot transfers (Council Tax Pot, EE Pot, Electricity Pot, Heating Pot, Hyperoptic Pot, Sky Pot, Subscription Pot, Savings - ISA Pot) are separated from external spending so internal pot churn never inflates your weekly Kakebo burn. Conscious Spending guardrails: Fixed 50–60% | Pay Yourself First >=10% | Guilt-Free remainder."));
           wrap.appendChild(exclNote);
+
+          // Table 1: MERCHANT CATEGORY RULES (PERSISTENT OVERRIDES ACROSS ALL WEEKS & CYCLES)
+          var allMerchants = aggregateMerchants(state.catScopeMode, metrics.cycle.key);
+          var overrideCount = Object.keys(state.merchantRules).length;
+
+          var rulesBox = el("div", { className: "kakeibo-ruled-box mt-3" });
+          var rulesBand = el("div", { className: "kakeibo-band" });
+          rulesBand.appendChild(el("span", null, "MERCHANT CATEGORY RULES (PERSISTENT OVERRIDES ACROSS ALL WEEKS & CYCLES)"));
+          rulesBand.appendChild(el("span", { className: "subtle", style: "font-size: 0.7rem;" }, allMerchants.length + " merchants · " + overrideCount + " active overrides"));
+          rulesBox.appendChild(rulesBand);
+
+          var filterBar = el("div", { className: "kakeibo-filter-bar" });
+          var filterInp = el("input", {
+            type: "search",
+            id: "merchant-rule-filter",
+            className: "kakeibo-filter-input",
+            placeholder: "Filter merchant or Monzo category...",
+            value: state.catFilterQuery,
+            "aria-label": "Filter merchant or Monzo category"
+          });
+
+          var scopeStrip = el("div", { className: "kakeibo-tab-strip" });
+          var allScopeBtn = el("button", { type: "button", className: "kakeibo-tab-btn", "aria-pressed": String(state.catScopeMode === "all") }, "All 12 Cycles");
+          allScopeBtn.addEventListener("click", function () { state.catScopeMode = "all"; renderAll(); });
+          var actScopeBtn = el("button", { type: "button", className: "kakeibo-tab-btn", "aria-pressed": String(state.catScopeMode === "active") }, "Active Cycle (" + metrics.cycle.label + ")");
+          actScopeBtn.addEventListener("click", function () { state.catScopeMode = "active"; renderAll(); });
+          scopeStrip.appendChild(allScopeBtn);
+          scopeStrip.appendChild(actScopeBtn);
+
+          if (overrideCount > 0) {
+            var resetBtn = el("button", { type: "button", className: "btn btn-sm btn-outline-secondary" }, "Reset overrides");
+            resetBtn.addEventListener("click", function () {
+              state.merchantRules = {};
+              state.rowOverrides = {};
+              savePersistedRules();
+              renderAll();
+            });
+            scopeStrip.appendChild(resetBtn);
+          }
+
+          filterBar.appendChild(filterInp);
+          filterBar.appendChild(scopeStrip);
+          rulesBox.appendChild(filterBar);
+
+          var mWrap = el("div", { className: "table-responsive" });
+          var mTable = el("table", { className: "kakeibo-table" });
+          var mHead = el("thead");
+          var mHeadTr = el("tr");
+          mHeadTr.appendChild(el("th", { scope: "col" }, "MERCHANT"));
+          mHeadTr.appendChild(el("th", { scope: "col" }, "MONZO RAW CATEGORY"));
+          mHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "TXNS & TOTAL"));
+          mHeadTr.appendChild(el("th", { scope: "col" }, "KAKEIBO BUCKET OVERRIDE"));
+          mHead.appendChild(mHeadTr);
+          mTable.appendChild(mHead);
+
+          var mBody = el("tbody", { id: "merchant-rules-tbody" });
+
+          function renderMerchantRows(query) {
+            clearNode(mBody);
+            var q = String(query || "").trim().toLowerCase();
+            var filtered = allMerchants.filter(function (item) {
+              if (!q) return true;
+              return item.merchant.toLowerCase().indexOf(q) !== -1 || item.rawCategory.toLowerCase().indexOf(q) !== -1;
+            });
+            if (!filtered.length) {
+              var emptyTr = el("tr");
+              emptyTr.appendChild(el("td", { colspan: "4", className: "subtle" }, "No merchants match that filter."));
+              mBody.appendChild(emptyTr);
+              return;
+            }
+            filtered.forEach(function (item) {
+              var tr = el("tr");
+              var tdName = el("td");
+              tdName.appendChild(el("div", { className: "kakeibo-item-name" }, item.merchant));
+              if (state.merchantRules[item.merchant]) {
+                tdName.appendChild(el("div", { className: "kakeibo-item-date" }, "Override active"));
+              }
+              tr.appendChild(tdName);
+              tr.appendChild(el("td", { className: "kakeibo-item-date" }, item.rawCategory));
+              tr.appendChild(el("td", { className: "kakeibo-num" }, item.count + " txns · " + gbp(item.total)));
+
+              var tdPills = el("td");
+              var pillGroup = el("div", { className: "kakeibo-rule-pills", role: "group", "aria-label": "Assign bucket for " + item.merchant });
+              MERCHANT_BUCKETS.forEach(function (b) {
+                var isAct = item.effectiveBucket === b.key;
+                var pill = el("button", {
+                  type: "button",
+                  className: "kakeibo-rule-pill",
+                  "aria-pressed": String(isAct)
+                }, b.label);
+                pill.addEventListener("click", function () {
+                  setMerchantRule(item.merchant, b.key);
+                  renderAll();
+                });
+                pillGroup.appendChild(pill);
+              });
+              tdPills.appendChild(pillGroup);
+              tr.appendChild(tdPills);
+              mBody.appendChild(tr);
+            });
+          }
+
+          renderMerchantRows(state.catFilterQuery);
+          filterInp.addEventListener("input", function () {
+            state.catFilterQuery = filterInp.value;
+            renderMerchantRows(state.catFilterQuery);
+          });
+
+          mTable.appendChild(mBody);
+          mWrap.appendChild(mTable);
+          rulesBox.appendChild(mWrap);
+          wrap.appendChild(rulesBox);
+
+          // Table 2: PAYEES & BANK TRANSFERS (MONZO "GENERAL" / FASTER PAYMENTS DISAMBIGUATION)
+          var payeesBox = el("div", { className: "kakeibo-ruled-box mt-3" });
+          var payeesBand = el("div", { className: "kakeibo-band" });
+          payeesBand.appendChild(el("span", null, "PAYEES & BANK TRANSFERS (MONZO \"GENERAL\" / FASTER PAYMENTS DISAMBIGUATION)"));
+          payeesBand.appendChild(el("span", { className: "subtle", style: "font-size: 0.7rem;" }, "Classify each payee once"));
+          payeesBox.appendChild(payeesBand);
+
+          var pWrap = el("div", { className: "table-responsive" });
+          var pTable = el("table", { className: "kakeibo-table" });
+          var pHead = el("thead");
+          var pHeadTr = el("tr");
+          pHeadTr.appendChild(el("th", { scope: "col" }, "PAYEE / FASTER PAYMENT"));
+          pHeadTr.appendChild(el("th", { scope: "col" }, "MONZO RAW / CONTEXT"));
+          pHeadTr.appendChild(el("th", { scope: "col", className: "text-end" }, "12M TXNS & TOTAL"));
+          pHeadTr.appendChild(el("th", { scope: "col" }, "PAYEE CLASSIFICATION"));
+          pHead.appendChild(pHeadTr);
+          pTable.appendChild(pHead);
+
+          var pBody = el("tbody");
+          aggregatePayees().forEach(function (payee) {
+            var tr = el("tr");
+            tr.appendChild(el("td", null, payee.name));
+            tr.appendChild(el("td", { className: "kakeibo-item-date" }, payee.raw));
+            tr.appendChild(el("td", { className: "kakeibo-num" }, payee.count > 0 ? (payee.count + " txns · " + gbp(payee.total)) : "Template payee"));
+
+            var tdPills = el("td");
+            var pillGroup = el("div", { className: "kakeibo-rule-pills", role: "group", "aria-label": "Classify payee " + payee.name });
+            PAYEE_CLASSES.forEach(function (cls) {
+              var isAct = payee.activeClass === cls.key;
+              var pill = el("button", {
+                type: "button",
+                className: "kakeibo-rule-pill",
+                "aria-pressed": String(isAct)
+              }, cls.label);
+              pill.addEventListener("click", function () {
+                state.payeeRules[payee.name] = cls.key;
+                setMerchantRule(payee.name, cls.bucket);
+                renderAll();
+              });
+              pillGroup.appendChild(pill);
+            });
+            tdPills.appendChild(pillGroup);
+            tr.appendChild(tdPills);
+            pBody.appendChild(tr);
+          });
+          pTable.appendChild(pBody);
+          pWrap.appendChild(pTable);
+          payeesBox.appendChild(pWrap);
+          wrap.appendChild(payeesBox);
 
           return wrap;
         }
@@ -2356,12 +3290,12 @@
             var eyeEl = document.getElementById("cycle-eyebrow");
             if (eyeEl) {
               clearNode(eyeEl);
-              eyeEl.appendChild(document.createTextNode("Cycle " + metrics.cycle.dateRange + " · 14,747 Monzo Txns (2017–2026) · "));
+              eyeEl.appendChild(document.createTextNode("Payday Cycle " + metrics.paydayInfo.startStr + " → " + metrics.paydayInfo.endStr + " · 14,747 Monzo Txns (2017–2026) · "));
               eyeEl.appendChild(el("code", null, "~/Repos/wiki/journals/2026/11/2026-11-25.md"));
             }
 
             var lmEl = document.getElementById("global-left-month");
-            if (lmEl) lmEl.textContent = "Guilt-Free (E): " + gbp(metrics.leftMonthProjected);
+            if (lmEl) lmEl.textContent = "Guilt-Free (E): " + gbp(metrics.leftMonthPlanned);
             var jarEl = document.getElementById("global-jar-badge");
             if (jarEl) jarEl.textContent = "£10k Jar: " + metrics.jarPct + "%";
 
@@ -2380,7 +3314,7 @@
             } else if (state.activeSheet === "result") {
               mount.appendChild(buildMonthlyResultSheet(metrics));
             } else if (state.activeSheet === "categories") {
-              mount.appendChild(buildCategoriesSheet());
+              mount.appendChild(buildCategoriesSheet(metrics));
             } else {
               mount.appendChild(buildAnnualResultSheet(metrics));
             }
