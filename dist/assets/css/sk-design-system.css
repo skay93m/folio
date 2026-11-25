@@ -2980,13 +2980,13 @@ figcaption {
   white-space: pre-wrap;
 }
 
-/* Left-Hand Contents Rail + Single-Sheet Zen Desk Canvas (Oxford Tutorial Pattern) */
+/* Left-Hand Journal Rail + Right-Hand Top Tabs & Zen Desk Canvas */
 .kakeibo-shell {
   display: grid;
-  grid-template-columns: 152px minmax(0, 1fr);
-  gap: 2.25rem;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: 2.15rem;
   align-items: start;
-  max-width: 1120px;
+  max-width: 1260px;
   margin: 0 auto;
 }
 
@@ -2994,49 +2994,98 @@ figcaption {
   min-width: 0;
 }
 
-.sk-contents-rail {
+.sk-journal-rail {
   position: sticky;
-  top: 1.5rem;
+  top: 1.25rem;
   background: var(--sk-paper);
-  padding-top: 0.35rem;
+  padding-top: 0.2rem;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
 }
 
-.sk-contents-heading {
+.sk-journal-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.75rem;
   color: var(--sk-muted);
   letter-spacing: 0.03em;
+  margin-bottom: 0.7rem;
+}
+
+.sk-journal-scope-bar {
+  border-left: 2px solid var(--sk-coral);
+  padding: 0.1rem 0 0.1rem 0.65rem;
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sk-journal-scope-label {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--sk-ink);
+}
+
+.sk-journal-scope-tag {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: var(--sk-muted);
+}
+
+.sk-journal-composer {
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: 6px;
+  padding: 0.75rem;
   margin-bottom: 0.85rem;
 }
 
-.sk-contents-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.sk-journal-rail .journal-card-item {
+  background: var(--sk-surface);
+  padding: 0.7rem 0.8rem;
+  margin-bottom: 0.6rem;
 }
 
-.sk-contents-item {
-  display: block;
-  width: 100%;
-  text-align: left;
+.sk-journal-rail .journal-card-body {
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.zen-index-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.95rem;
+  padding: 0 0.15rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.zen-index-tab {
   border: 0;
-  border-left: 2px solid transparent;
+  border-bottom: 2px solid transparent;
   background: transparent;
-  padding: 0.32rem 0 0.32rem 0.72rem;
+  color: var(--sk-muted);
+  padding: 0.42rem 0.1rem;
+  margin-bottom: -1px;
   font-family: "IBM Plex Sans", sans-serif;
   font-size: 0.88rem;
-  line-height: 1.45;
-  color: var(--sk-muted);
+  line-height: 1.35;
   cursor: pointer;
   transition: color 120ms ease, border-color 120ms ease;
 }
 
-.sk-contents-item:hover {
+.zen-index-tab:hover {
   color: var(--sk-ink);
 }
 
-.sk-contents-item[aria-selected="true"] {
-  border-left-color: var(--sk-coral);
+.zen-index-tab[aria-selected="true"] {
+  border-bottom-color: var(--sk-coral);
   color: var(--sk-ink);
   font-weight: 500;
 }
@@ -3455,33 +3504,18 @@ details.sk-disclosure[open] > summary {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .kakeibo-shell {
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 1.4rem;
   }
-  .sk-contents-rail {
+  .sk-journal-rail {
     position: static;
-    padding-top: 0;
-  }
-  .sk-contents-heading {
-    margin-bottom: 0.45rem;
-  }
-  .sk-contents-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.2rem 0.65rem;
-  }
-  .sk-contents-item {
-    width: auto;
-    border-left: 0;
-    border-bottom: 2px solid transparent;
-    padding: 0.28rem 0.35rem;
-    font-size: 0.84rem;
-  }
-  .sk-contents-item[aria-selected="true"] {
-    border-left-color: transparent;
-    border-bottom-color: var(--sk-coral);
+    max-height: none;
+    overflow: visible;
+    order: 2;
+    border-top: 1px solid var(--sk-border);
+    padding-top: 1.25rem;
   }
 }
 
@@ -3515,7 +3549,8 @@ details.sk-disclosure[open] > summary {
 }
 
 @media print {
-  .sk-contents-rail,
+  .sk-journal-rail,
+  .zen-index-tabs,
   .kakeibo-header-icons,
   .kakeibo-tab-strip {
     display: none !important;

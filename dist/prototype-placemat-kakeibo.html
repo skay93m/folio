@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Kakeibo &bull; Financial Planner</title>
-    <!-- Apple Progressive Disclosure + Left Contents Rail + 4 Minimalist Glass Jars -->
+    <!-- Apple Progressive Disclosure + Left Journal Rail + Top Sheet Tabs + 4 Minimalist Glass Jars -->
     <link href="assets/vendor/bootstrap.min.css" rel="stylesheet" />
-    <link href="assets/css/sk-design-system.css?v=kakebo10" rel="stylesheet" />
+    <link href="assets/css/sk-design-system.css?v=kakebo11" rel="stylesheet" />
   </head>
   <body>
     <a class="visually-hidden-focusable skip" href="#main">Skip to content</a>
@@ -32,24 +32,12 @@
     <main id="main" tabindex="-1">
       <div class="page-shell">
         <div class="kakeibo-shell">
-          <!-- Left-Hand Contents Rail (Oxford Tutorial Pattern) -->
-          <nav class="sk-contents-rail" aria-label="Kakeibo Contents">
-            <div class="sk-contents-heading">Contents</div>
-            <div class="sk-contents-list" role="tablist" aria-label="Kakeibo Sections">
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="budget" aria-selected="true">Plan</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="week1" aria-selected="false">Week 1</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="week2" aria-selected="false">Week 2</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="week3" aria-selected="false">Week 3</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="week4" aria-selected="false">Week 4</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="week5" aria-selected="false">Week 5</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="result" aria-selected="false">Result</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="categories" aria-selected="false">Rules</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="annual" aria-selected="false">Jars</button>
-              <button type="button" class="sk-contents-item" role="tab" data-sheet="journal" aria-selected="false">Journal</button>
-            </div>
-          </nav>
+          <!-- Left-Hand Journal Section (Permanently visible on left, styled with Oxford Tutorial paper + coral rail) -->
+          <aside class="sk-journal-rail" aria-label="Journal">
+            <div id="journal-rail-mount"></div>
+          </aside>
 
-          <!-- Main Kakeibo Canvas -->
+          <!-- Right-Hand Main Kakeibo Canvas -->
           <div class="kakeibo-canvas">
             <header class="kakeibo-quiet-header">
               <div class="kakeibo-title-group">
@@ -71,9 +59,20 @@
               <div class="kakeibo-kpi-strip" id="top-kpi-strip"></div>
             </section>
 
-            <!-- Single-Sheet Zen Desk Canvas -->
+            <!-- 9 Horizontal Top Tabs + Single-Sheet Zen Desk Canvas -->
             <section aria-label="Kakeibo Sheet">
               <div class="zen-desk-frame">
+                <div class="zen-index-tabs" role="tablist" aria-label="Kakeibo Sheets">
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="budget" aria-selected="true">Plan</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="week1" aria-selected="false">Week 1</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="week2" aria-selected="false">Week 2</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="week3" aria-selected="false">Week 3</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="week4" aria-selected="false">Week 4</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="week5" aria-selected="false">Week 5</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="result" aria-selected="false">Result</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="categories" aria-selected="false">Rules</button>
+                  <button type="button" class="zen-index-tab" role="tab" data-sheet="annual" aria-selected="false">Jars</button>
+                </div>
                 <div class="zen-sheet-paper" id="sheet-mount"></div>
               </div>
             </section>
@@ -2949,23 +2948,44 @@
           return wrap;
         }
 
+        function getJournalScopeForSheet(sheetKey, cycleKey) {
+          if (WEEK_KEYS.indexOf(sheetKey) !== -1) {
+            return sheetKey.replace("week", "week-");
+          }
+          if (sheetKey === "budget") return cycleKey;
+          if (sheetKey === "result") return "result";
+          if (sheetKey === "categories") return "rules";
+          if (sheetKey === "annual") return "jars";
+          return cycleKey;
+        }
+
+        function getActiveTabTitle(sheetKey) {
+          if (sheetKey === "budget") return "Plan";
+          if (WEEK_KEYS.indexOf(sheetKey) !== -1) return "Week " + sheetKey.replace("week", "");
+          if (sheetKey === "result") return "Result";
+          if (sheetKey === "categories") return "Rules";
+          if (sheetKey === "annual") return "Jars";
+          return "Plan";
+        }
+
         function buildJournalModule() {
           var wrap = el("div");
           var cycle = getActiveCycle();
-          wrap.appendChild(makeSheetHeader("Journal", "~/Repos/wiki/journals/2026/11/" + state.journalDate + ".md"));
+          var activeScope = state.journalScope || getJournalScopeForSheet(state.activeSheet, cycle.key);
+          var activeTabLabel = getActiveTabTitle(state.activeSheet);
+
+          var head = el("div", { className: "sk-journal-heading" });
+          head.appendChild(el("span", null, "Journal"));
+          head.appendChild(el("span", null, state.journalDate));
+          wrap.appendChild(head);
+
+          var scopeBar = el("div", { className: "sk-journal-scope-bar" });
+          scopeBar.appendChild(el("span", { className: "sk-journal-scope-label" }, activeTabLabel));
+          scopeBar.appendChild(el("span", { className: "sk-journal-scope-tag" }, "[kakeibo/" + activeScope + "]"));
+          wrap.appendChild(scopeBar);
 
           // Composer
-          var comp = el("div", { className: "kakeibo-ruled-box p-3" });
-          var topRow = el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2" });
-          var tagPill = el("span", { className: "kakeibo-mono journal-tag-code", style: "font-size: 0.74rem;" }, "[kakeibo/" + state.journalScope + "]");
-          var toggleScopeBtn = el("button", { type: "button", className: "btn btn-sm btn-outline-secondary" }, state.journalScope === cycle.key ? "Switch to Week 1" : "Switch to Cycle " + cycle.key);
-          toggleScopeBtn.addEventListener("click", function () {
-            state.journalScope = state.journalScope === cycle.key ? "week-1" : cycle.key;
-            renderAll();
-          });
-          topRow.appendChild(tagPill);
-          topRow.appendChild(toggleScopeBtn);
-          comp.appendChild(topRow);
+          var comp = el("div", { className: "sk-journal-composer" });
 
           var cueId = "drawer-j-cue";
           comp.appendChild(el("label", { className: "visually-hidden", for: cueId }, "Optional cue"));
@@ -2973,19 +2993,19 @@
             id: cueId,
             type: "text",
             className: "form-control form-control-sm mb-2",
-            placeholder: "Optional cue (e.g. Subscription prune)",
+            placeholder: "Cue (optional)",
             value: state.journalCueDraft
           });
           cueInp.addEventListener("input", function () { state.journalCueDraft = cueInp.value; });
           comp.appendChild(cueInp);
 
           var bodyId = "drawer-j-body";
-          comp.appendChild(el("label", { className: "form-label small subtle mb-1", for: bodyId }, "Reflection"));
+          comp.appendChild(el("label", { className: "visually-hidden", for: bodyId }, "Reflection"));
           var bodyInp = el("textarea", {
             id: bodyId,
             className: "form-control form-control-sm mb-2",
             rows: 3,
-            placeholder: "Write a reflection card to append to ~/Repos/wiki/journals/2026/11/" + state.journalDate + ".md..."
+            placeholder: "Write a reflection card..."
           });
           bodyInp.value = state.journalBodyDraft;
           bodyInp.addEventListener("input", function () { state.journalBodyDraft = bodyInp.value; });
@@ -3000,7 +3020,7 @@
           });
           var addBtn = el("button", { type: "button", className: "btn btn-sm btn-primary" }, "Add card");
           addBtn.addEventListener("click", function () {
-            if (addJournalCard(state.journalScope, state.journalCueDraft, state.journalBodyDraft)) {
+            if (addJournalCard(activeScope, state.journalCueDraft, state.journalBodyDraft)) {
               state.journalCueDraft = "";
               state.journalBodyDraft = "";
               renderAll();
@@ -3011,16 +3031,16 @@
           comp.appendChild(foot);
 
           if (state.journalFeedback) {
-            comp.appendChild(el("div", { className: "kakeibo-mono subtle mt-2", style: "font-size: 0.72rem;", role: "status" }, state.journalFeedback));
+            comp.appendChild(el("div", { className: "kakeibo-mono subtle mt-2", style: "font-size: 0.7rem;", role: "status" }, state.journalFeedback));
           }
           wrap.appendChild(comp);
 
           // Filter row
-          var objCount = state.journalCards.filter(function (c) { return c.objectiveId === state.journalScope; }).length;
+          var objCount = state.journalCards.filter(function (c) { return c.objectiveId === activeScope; }).length;
           var filtRow = el("div", { className: "kakeibo-tab-strip mb-3", role: "group", "aria-label": "Filter journal cards" });
-          var allBtn = el("button", { type: "button", className: "kakeibo-tab-btn", "aria-pressed": String(state.journalFilter === "all_today") }, "All today (" + state.journalCards.length + ")");
+          var allBtn = el("button", { type: "button", className: "kakeibo-tab-btn", "aria-pressed": String(state.journalFilter === "all_today") }, "All (" + state.journalCards.length + ")");
           allBtn.addEventListener("click", function () { state.journalFilter = "all_today"; renderAll(); });
-          var scopeBtn = el("button", { type: "button", className: "kakeibo-tab-btn", "aria-pressed": String(state.journalFilter === "this_scope") }, "This scope (" + objCount + ")");
+          var scopeBtn = el("button", { type: "button", className: "kakeibo-tab-btn", "aria-pressed": String(state.journalFilter === "this_scope") }, activeTabLabel + " (" + objCount + ")");
           scopeBtn.addEventListener("click", function () { state.journalFilter = "this_scope"; renderAll(); });
           filtRow.appendChild(allBtn);
           filtRow.appendChild(scopeBtn);
@@ -3028,11 +3048,11 @@
 
           // Card stream
           var visibleCards = state.journalFilter === "this_scope"
-            ? state.journalCards.filter(function (c) { return c.objectiveId === state.journalScope; })
+            ? state.journalCards.filter(function (c) { return c.objectiveId === activeScope; })
             : state.journalCards;
 
           if (!visibleCards.length) {
-            wrap.appendChild(el("p", { className: "subtle small" }, "No journal cards yet for this scope."));
+            wrap.appendChild(el("p", { className: "subtle small" }, "No cards for " + activeTabLabel + " yet."));
           } else {
             visibleCards.forEach(function (card) {
               var box = el("article", { className: "journal-card-item" });
@@ -3049,7 +3069,7 @@
                     card.cue = eCue.value.trim();
                     card.body = eBody.value.trim();
                     state.editingCardId = "";
-                    state.journalFeedback = "Updated card [" + card.tag + "] in journals/2026/11/" + state.journalDate + ".md";
+                    state.journalFeedback = "Updated [" + card.tag + "]";
                     renderAll();
                   }
                 });
@@ -3063,7 +3083,7 @@
                 var leftM = el("div", { className: "d-flex align-items-center gap-2 flex-wrap" });
                 leftM.appendChild(el("span", null, card.timeStr));
                 leftM.appendChild(el("span", { className: "journal-tag-code" }, "[" + card.tag + "]"));
-                var editBtn = el("button", { type: "button", className: "btn btn-sm btn-outline-secondary py-0 px-2", style: "min-height: 26px; font-size: 0.72rem;" }, "Edit");
+                var editBtn = el("button", { type: "button", className: "btn btn-sm btn-outline-secondary py-0 px-2", style: "min-height: 24px; font-size: 0.7rem;" }, "Edit");
                 editBtn.addEventListener("click", function () { state.editingCardId = card.cardId; renderAll(); });
                 meta.appendChild(leftM);
                 meta.appendChild(editBtn);
@@ -3080,10 +3100,10 @@
           // Live Markdown file preview inside quiet disclosure
           var mdDet = el("details", { className: "sk-disclosure" });
           var mdSum = el("summary");
-          mdSum.appendChild(el("span", null, "Markdown preview"));
+          mdSum.appendChild(el("span", null, "Markdown"));
           mdSum.appendChild(el("span", null, state.journalDate + ".md"));
           mdDet.appendChild(mdSum);
-          var mdBody = el("div", { className: "p-3" });
+          var mdBody = el("div", { className: "p-2" });
           mdBody.appendChild(el("pre", { className: "journal-md-pre mb-0" }, buildJournalMarkdown()));
           mdDet.appendChild(mdBody);
           wrap.appendChild(mdDet);
@@ -3104,6 +3124,7 @@
           try {
             populateCycleSelect();
             var metrics = computeMetrics();
+            state.journalScope = getJournalScopeForSheet(state.activeSheet, metrics.cycle.key);
             renderSettingsPanel(metrics);
             renderTopMetrics(metrics);
 
@@ -3121,10 +3142,14 @@
               mount.appendChild(buildMonthlyResultSheet(metrics));
             } else if (state.activeSheet === "categories") {
               mount.appendChild(buildCategoriesSheet(metrics));
-            } else if (state.activeSheet === "journal") {
-              mount.appendChild(buildJournalModule());
             } else {
               mount.appendChild(buildAnnualResultSheet(metrics));
+            }
+
+            var journalMount = document.getElementById("journal-rail-mount");
+            if (journalMount) {
+              clearNode(journalMount);
+              journalMount.appendChild(buildJournalModule());
             }
           } finally {
             isRendering = false;
@@ -3135,10 +3160,11 @@
           }
         }
 
-        // Bind Left Contents Rail + Quiet Header Controls
+        // Bind Top Tabs + Quiet Header Controls
         document.querySelectorAll("[data-sheet]").forEach(function (tab) {
           tab.addEventListener("click", function () {
             state.activeSheet = tab.getAttribute("data-sheet") || "budget";
+            state.journalScope = getJournalScopeForSheet(state.activeSheet, state.activeCycleKey);
             renderAll();
           });
         });
