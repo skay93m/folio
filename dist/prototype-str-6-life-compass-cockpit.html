@@ -1,0 +1,2173 @@
+<!doctype html>
+<html lang="en-GB" data-bs-theme="light" data-print-mode="colour">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>STR-6 Prototype: Life Compass &amp; Cockpit Spine — SK Design System</title>
+    <!-- Throwaway UI Prototype for STR-6: Three structurally distinct variants of the Life Compass & Cockpit Spine, switchable via ?variant=A|B|C. -->
+    <link href="assets/vendor/bootstrap.min.css" rel="stylesheet" />
+    <link href="assets/css/sk-design-system.css" rel="stylesheet" />
+    <style>
+      body {
+        padding-bottom: 5.5rem;
+      }
+
+      .proto-badge-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.25rem 0.65rem;
+        border: 1px solid var(--sk-border);
+        border-radius: 999px;
+        background: var(--sk-fill);
+        color: var(--sk-ink);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.76rem;
+      }
+
+      .proto-coral-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--sk-coral);
+        display: inline-block;
+        flex: 0 0 auto;
+      }
+
+      .proto-notice {
+        border: 1px solid var(--sk-border);
+        border-left: 4px solid var(--sk-coral);
+        border-radius: 8px;
+        background: var(--sk-surface);
+        padding: 0.9rem 1.15rem;
+        margin-bottom: 1.4rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem 1.25rem;
+      }
+
+      .proto-notice-copy {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--sk-ink);
+      }
+
+      .proto-quick-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+
+      .proto-quick-btn {
+        border: 1px solid var(--sk-control-border);
+        background: var(--sk-fill);
+        color: var(--sk-ink);
+        border-radius: 6px;
+        padding: 0.25rem 0.65rem;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.76rem;
+        cursor: pointer;
+      }
+
+      .proto-quick-btn[aria-pressed="true"] {
+        background: var(--sk-soft);
+        border-color: var(--sk-coral);
+        font-weight: 600;
+      }
+
+      /* Floating bottom-centre prototype switcher pill (UI.md & ADR 0020) */
+      .proto-switcher-pill {
+        position: fixed;
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1050;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.65rem;
+        border-radius: 999px;
+        background: var(--sk-ink);
+        color: var(--sk-paper);
+        border: 2px solid var(--sk-coral);
+        box-shadow: 0 10px 26px rgba(23, 25, 28, 0.28);
+        max-width: calc(100vw - 1.5rem);
+      }
+
+      .proto-switch-arrow {
+        border: 1px solid var(--sk-paper);
+        background: transparent;
+        color: var(--sk-paper);
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.95rem;
+        cursor: pointer;
+        flex: 0 0 auto;
+      }
+
+      .proto-switch-arrow:hover,
+      .proto-switch-arrow:focus-visible {
+        background: var(--sk-coral);
+        border-color: var(--sk-coral);
+        color: var(--sk-on-coral);
+        outline: 2px solid var(--sk-paper);
+        outline-offset: 2px;
+      }
+
+      .proto-switch-label {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0 0.45rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .family-tag {
+        display: inline-block;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.73rem;
+        font-weight: 600;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid var(--sk-border);
+      }
+
+      .fam-blue {
+        background: var(--sk-family-blue-surface);
+        border-color: var(--sk-family-blue-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-teal {
+        background: var(--sk-family-teal-surface);
+        border-color: var(--sk-family-teal-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-rose {
+        background: var(--sk-family-rose-surface);
+        border-color: var(--sk-family-rose-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-orange {
+        background: var(--sk-family-orange-surface);
+        border-color: var(--sk-family-orange-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-leaf {
+        background: var(--sk-family-leaf-surface);
+        border-color: var(--sk-family-leaf-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-violet {
+        background: var(--sk-family-violet-surface);
+        border-color: var(--sk-family-violet-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-cyan {
+        background: var(--sk-family-cyan-surface);
+        border-color: var(--sk-family-cyan-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-gold {
+        background: var(--sk-family-gold-surface);
+        border-color: var(--sk-family-gold-mark);
+        color: var(--sk-ink);
+      }
+
+      .fam-slate {
+        background: var(--sk-family-slate-surface);
+        border-color: var(--sk-family-slate-mark);
+        color: var(--sk-ink);
+      }
+
+      /* =========================================================
+         VARIANT A: 4-BAND STACKED DOCUMENT + DASHBOARD
+         ========================================================= */
+      .va-band {
+        border: 1px solid var(--sk-border);
+        border-radius: 12px;
+        background: var(--sk-surface);
+        padding: 1.5rem;
+        margin-bottom: 1.75rem;
+      }
+
+      .va-band-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        border-bottom: 1px solid var(--sk-border);
+        padding-bottom: 0.9rem;
+        margin-bottom: 1.15rem;
+      }
+
+      .va-band-head h2 {
+        margin: 0.15rem 0 0;
+        font-size: 1.25rem;
+      }
+
+      .va-vision-quote {
+        border-left: 4px solid var(--sk-coral);
+        background: var(--sk-fill);
+        padding: 1rem 1.25rem;
+        border-radius: 0 8px 8px 0;
+        font-family: "IBM Plex Serif", serif;
+        font-size: 1.05rem;
+        line-height: 1.7;
+        margin-bottom: 1.25rem;
+      }
+
+      .va-gate-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .va-gate-box {
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
+        background: var(--sk-fill);
+        padding: 0.95rem 1.1rem;
+      }
+
+      .va-policy-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem 1.25rem;
+        padding-left: 1.15rem;
+        margin: 0.5rem 0 1.25rem;
+        font-size: 0.9rem;
+      }
+
+      .va-accordion-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .va-mission-details {
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
+        background: var(--sk-fill);
+        overflow: hidden;
+      }
+
+      .va-mission-details summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 0.85rem 1.1rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        font-weight: 600;
+        background: var(--sk-surface);
+      }
+
+      .va-mission-details[open] summary {
+        border-bottom: 1px solid var(--sk-border);
+      }
+
+      .va-mission-body {
+        padding: 1rem 1.15rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        gap: 1.1rem;
+      }
+
+      .va-formulation-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .va-form-cell {
+        border: 1px solid var(--sk-border);
+        background: var(--sk-surface);
+        border-radius: 6px;
+        padding: 0.7rem 0.85rem;
+        font-size: 0.86rem;
+      }
+
+      .va-cross-card {
+        margin-top: 1rem;
+        border: 1px solid var(--sk-family-cyan-mark);
+        background: var(--sk-family-cyan-surface);
+        border-radius: 8px;
+        padding: 1rem 1.15rem;
+      }
+
+      .va-radar-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.2rem;
+      }
+
+      .va-radar-col {
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
+        background: var(--sk-fill);
+        padding: 0.85rem 0.95rem;
+        font-size: 0.84rem;
+      }
+
+      .va-svg-wrap {
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
+        background: var(--sk-fill);
+        padding: 0.85rem;
+        overflow-x: auto;
+      }
+
+      .va-init-group {
+        border: 1px solid var(--sk-border);
+        border-radius: 10px;
+        background: var(--sk-fill);
+        padding: 1rem 1.15rem;
+        margin-bottom: 1rem;
+      }
+
+      .va-brief-card {
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
+        background: var(--sk-surface);
+        padding: 0.95rem 1.1rem;
+        margin-top: 0.75rem;
+      }
+
+      .va-brief-dl {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 0.45rem 1rem;
+        margin: 0.65rem 0 0;
+        font-size: 0.87rem;
+      }
+
+      .va-brief-dl dt {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.78rem;
+        color: var(--sk-muted);
+        font-weight: 600;
+      }
+
+      .va-brief-dl dd {
+        margin: 0;
+      }
+
+      .va-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+      }
+
+      /* =========================================================
+         VARIANT B: MASTER-DETAIL SPLIT WORKBENCH
+         ========================================================= */
+      .vb-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(320px, 1.15fr);
+        gap: 1.4rem;
+        align-items: start;
+        margin-bottom: 2rem;
+      }
+
+      .vb-hub-pane {
+        border: 1px solid var(--sk-border);
+        border-radius: 12px;
+        background: var(--sk-surface);
+        padding: 1.35rem;
+      }
+
+      .vb-spoke-btn {
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--sk-border);
+        background: var(--sk-fill);
+        color: var(--sk-ink);
+        border-radius: 8px;
+        padding: 0.75rem 0.95rem;
+        margin-bottom: 0.55rem;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .vb-spoke-btn:hover {
+        border-color: var(--sk-ink);
+      }
+
+      .vb-spoke-btn[aria-pressed="true"] {
+        background: var(--sk-soft);
+        border-color: var(--sk-coral);
+        border-width: 2px;
+      }
+
+      .vb-inspector {
+        position: sticky;
+        top: 1rem;
+        border: 1px solid var(--sk-border);
+        border-top: 4px solid var(--sk-coral);
+        border-radius: 12px;
+        background: var(--sk-surface);
+        padding: 1.35rem;
+      }
+
+      .vb-form-block {
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
+        background: var(--sk-fill);
+        padding: 0.8rem 0.95rem;
+        margin-bottom: 0.7rem;
+      }
+
+      .vb-pillar-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .vb-pillar-tab {
+        border: 1px solid var(--sk-control-border);
+        background: var(--sk-surface);
+        color: var(--sk-ink);
+        border-radius: 8px;
+        padding: 0.55rem 0.95rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .vb-pillar-tab[aria-selected="true"] {
+        background: var(--sk-coral);
+        border-color: var(--sk-coral);
+        color: var(--sk-on-coral);
+      }
+
+      .vb-bottom-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 1.25rem;
+        margin-top: 1.5rem;
+      }
+
+      /* =========================================================
+         VARIANT C: 4-LAYER MATRIX + SIDE-BY-SIDE MIGRATION DIFF
+         ========================================================= */
+      .vc-matrix-wrap {
+        border: 1px solid var(--sk-border);
+        border-radius: 12px;
+        background: var(--sk-surface);
+        padding: 1.25rem;
+        margin-bottom: 1.75rem;
+        overflow-x: auto;
+      }
+
+      .vc-matrix-table {
+        width: 100%;
+        min-width: 960px;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+
+      .vc-matrix-table th {
+        text-align: left;
+        padding: 0.75rem 0.85rem;
+        background: var(--sk-fill);
+        border-bottom: 2px solid var(--sk-border);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.76rem;
+        color: var(--sk-muted);
+      }
+
+      .vc-matrix-table td {
+        vertical-align: top;
+        padding: 0.85rem;
+        border-bottom: 1px solid var(--sk-border);
+      }
+
+      .vc-proj-btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--sk-control-border);
+        background: var(--sk-fill);
+        color: var(--sk-ink);
+        border-radius: 6px;
+        padding: 0.5rem 0.65rem;
+        margin-bottom: 0.45rem;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+
+      .vc-proj-btn:last-child {
+        margin-bottom: 0;
+      }
+
+      .vc-proj-btn[aria-pressed="true"] {
+        background: var(--sk-soft);
+        border-color: var(--sk-coral);
+        font-weight: 600;
+      }
+
+      .vc-drawer {
+        border: 1px solid var(--sk-coral);
+        border-left: 5px solid var(--sk-coral);
+        border-radius: 10px;
+        background: var(--sk-surface);
+        padding: 1.15rem 1.3rem;
+        margin-bottom: 1.75rem;
+      }
+
+      .vc-diff-wrap {
+        border: 1px solid var(--sk-border);
+        border-radius: 12px;
+        background: var(--sk-surface);
+        padding: 1.25rem;
+      }
+
+      .vc-diff-legacy {
+        background: var(--sk-family-rose-surface);
+        border-left: 3px solid var(--sk-family-rose-mark);
+      }
+
+      .vc-diff-target {
+        background: var(--sk-family-teal-surface);
+        border-left: 3px solid var(--sk-family-teal-mark);
+      }
+
+      @media (max-width: 1050px) {
+        .va-radar-grid,
+        .va-gate-grid,
+        .va-policy-list,
+        .va-mission-body,
+        .va-formulation-grid,
+        .vb-split,
+        .vb-bottom-grid {
+          grid-template-columns: 1fr;
+        }
+        .vb-inspector {
+          position: static;
+        }
+        .va-brief-dl {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media print {
+        body {
+          padding-bottom: 0;
+        }
+        .proto-switcher-pill,
+        .proto-quick-pills,
+        .va-filter-bar button {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="visually-hidden-focusable skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <a class="sk-logo" href="index.html" aria-label="SK launchpad">sk<span></span></a>
+        <span class="proto-badge-pill">
+          <span class="proto-coral-dot" aria-hidden="true"></span>
+          <span>STR-6 Prototype &middot; Life Compass &amp; Cockpit Spine</span>
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <label class="visually-hidden" for="print-mode">Print colour mode</label>
+        <select id="print-mode" class="form-select form-select-sm" style="width: 135px;">
+          <option value="colour">Colour print</option>
+          <option value="greyscale">Greyscale</option>
+          <option value="black-white">Black &amp; white</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-folio-print="true">Print</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="theme-toggle">Dark theme</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="page-shell">
+        <div class="page-head" style="max-width: 960px; margin-bottom: 1rem;">
+          <div class="eyebrow">Throwaway UI Prototype &middot; Linear Issue STR-6 &middot; wayfinder:prototype</div>
+          <h1>Life Compass &amp; Cockpit Spine Architecture</h1>
+          <p>Three structurally distinct variants of the Life Compass &amp; Cockpit Spine, switchable via <code>?variant=A|B|C</code>. Compare co-located vs modular Wiki Case Formulations, 6 vs 3 vs 7 Linear Initiatives, and stacked vs split-workbench vs traceability-matrix views.</p>
+        </div>
+
+        <section class="proto-notice" aria-label="Prototype switcher notice">
+          <p class="proto-notice-copy">
+            <strong>Throwaway UI Prototype for <code>STR-6</code>:</strong>
+            <span id="proto-variant-summary">Active: Variant A — 4-band stacked document + dashboard</span>
+          </p>
+          <div class="proto-quick-pills" role="group" aria-label="Jump directly to variant">
+            <button type="button" class="proto-quick-btn" data-set-variant="A">?variant=A</button>
+            <button type="button" class="proto-quick-btn" data-set-variant="B">?variant=B</button>
+            <button type="button" class="proto-quick-btn" data-set-variant="C">?variant=C</button>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VARIANT A: 4-BAND STACKED DOCUMENT + DASHBOARD
+             =============================================================== -->
+        <section id="variant-a" aria-label="Variant A: 6 PARA Initiatives and Co-located Case Formulations"></section>
+
+        <!-- ===============================================================
+             VARIANT B: MASTER-DETAIL SPLIT WORKBENCH
+             =============================================================== -->
+        <section id="variant-b" aria-label="Variant B: 3 Consolidated Pillars and Modular Formulations" hidden></section>
+
+        <!-- ===============================================================
+             VARIANT C: 4-LAYER MATRIX + MIGRATION DIFF LEDGER
+             =============================================================== -->
+        <section id="variant-c" aria-label="Variant C: 7 PARA Initiatives and Traceability Matrix" hidden></section>
+      </div>
+    </main>
+
+    <!-- Floating bottom-centre prototype switcher pill -->
+    <nav class="proto-switcher-pill" aria-label="Prototype variant switcher">
+      <button type="button" class="proto-switch-arrow" id="proto-prev" aria-label="Previous prototype variant">&larr;</button>
+      <span class="proto-switch-label" id="proto-label">A (6 PARA Initiatives + Co-located Case Formulations)</span>
+      <button type="button" class="proto-switch-arrow" id="proto-next" aria-label="Next prototype variant">&rarr;</button>
+    </nav>
+
+    <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/folio.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        // ============================================================
+        // CANONICAL STR-6 DATA MODEL (Zero backticks in JS!)
+        // ============================================================
+        var VARIANTS = [
+          {
+            key: "A",
+            label: "A (6 PARA Initiatives + Co-located Case Formulations)",
+            summary: "Variant A — 4-band stacked document + dashboard (6 PARA Initiatives, co-located 4-section Case Formulations)"
+          },
+          {
+            key: "B",
+            label: "B (3 Consolidated Pillars + Modular Formulations)",
+            summary: "Variant B — Master-detail split workbench (Hub-and-spoke modular Case Formulations + 3 consolidated Initiatives)"
+          },
+          {
+            key: "C",
+            label: "C (7 PARA Initiatives + Traceability Matrix)",
+            summary: "Variant C — Full-width 4-layer Traceability Matrix + side-by-side Migration Diff Ledger"
+          }
+        ];
+
+        var LIFE_COMPASS = {
+          uri: "wiki:life-os/life-compass.md",
+          status: "status: active",
+          vision: "Live a healthy, connected, and examined life: eating well and exercising, staying present with mum, siblings, and partner, and cultivating a reflective mind through journalling, lifelong learning, and meaningful craft.",
+          triggerGates: [
+            {
+              title: "Gate 1 · MSc Submitted",
+              status: "Phase 3 Pre-condition",
+              badgeClass: "status status-info",
+              detail: "Complete MSc LEL essay, KCL AI compliance rules (ENG-93), Zotero library relink (ENG-92), and final dissertation submission before expanding Career Plan Phase 2/3."
+            },
+            {
+              title: "Gate 2 · £10,000 Liquid Savings",
+              status: "Phase 3 Financial Floor",
+              badgeClass: "status status-warning",
+              detail: "Stabilise cashflow via Payday 6-step salary sort, clear HMRC and legal deadlines, and lock in £10,000 accessible buffer before taking asymmetric career bets."
+            }
+          ],
+          policies: [
+            { name: "21:30 Evening Hard Stop", text: "Screen/coding shutdown by 21:30 to protect sleep window and next-day ADHD executive function." },
+            { name: "06:30 10m Morning Yoga", text: "Non-negotiable somatic anchor before emails, Linear, or Boots shifts." },
+            { name: "Evening Temptation Bundling", text: "Pair restorative low-friction wind-down (tea, fiction, Japanese listening) rather than doomscrolling." },
+            { name: "Fortnightly Maughan Library Sprints", text: "Off-site deep-work sprints at KCL Maughan Library every 2 weeks for MSc & Network+ consolidation." },
+            { name: "Plan A / B / Z Framing", text: "Plan A: AI Safety autonomous agent dev by Sep 2029; Plan B: Adjacent clinical-AI / systems engineering; Plan Z: Lifestyle business replacing Boots shifts (STR-1)." },
+            { name: "Explicit Rejections & Pernah Berangan", text: "Reject horizontal IT support / UCLH EHR-admin detours. Protect long-horizon Pernah Berangan dreams: studying at a Japanese university in Japanese, and Oxford post-FI." }
+          ]
+        };
+
+        var MISSIONS = [
+          {
+            id: "career",
+            title: "Career & Craft",
+            spokeUri: "wiki:life-os/case-formulation-career.md",
+            familyClass: "fam-blue",
+            initiative6: "Career & Craft",
+            initiative7: "Career & Craft",
+            pillar3: "Mastery, Career & Lifelong Learning",
+            doctrine: "Anchor on Plan A/B/Z with two Phase 3 gates (MSc Submitted + £10k Savings). Decline horizontal clinical IT / UCLH EHR detours that trade long-horizon leverage for short-term credential drift.",
+            guardrails: "No Phase 2/3 applications before Network+ (>=720/900) and MSc submission; park lifestyle business exploration in STR-1 (Later).",
+            superfocusPointer: "Season 1 Career Goal: Network+ & MSc Phase 1 closeout blocks",
+            formulation: {
+              baseline: "Working Boots pharmacist shifts for cashflow; Network+ and MSc LEL loose ends remain open in Career Plan Phase 1; horizontal IT opportunities actively declined.",
+              bottlenecks: "Fragmented transition energy across Boots rota, MSc deadlines, and shiny-object coding detours; horizontal IT roles mimic progress while delaying AI Safety Plan A.",
+              levers: "Close Phase 1 loose ends first (STR Now project); gate Sep 2029 AI Safety transition behind MSc + £10k buffer; keep Plan Z (STR-1) explicitly parked.",
+              guardrails: "Hard rejection of UCLH EHR / generic IT support paths; one primary career focus per Season (<=12w)."
+            }
+          },
+          {
+            id: "finance",
+            title: "Financial Autonomy",
+            spokeUri: "wiki:life-os/case-formulation-finance.md",
+            familyClass: "fam-teal",
+            initiative6: "Financial Autonomy",
+            initiative7: "Financial Autonomy",
+            pillar3: "Health, Relationships & Sustainable Operations",
+            doctrine: "Run calm payday automation so cashflow, HMRC, DMP/legal obligations, and the £10,000 savings floor run on rails without daily cognitive tax.",
+            guardrails: "Zero unbudgeted lifestyle expansion; HMRC & legal deadlines override discretionary spend; £10,000 floor untouched except true emergency.",
+            superfocusPointer: "Support Area: Payday 6-step salary sort (45m) & monthly ledger review",
+            formulation: {
+              baseline: "Regular Boots income covering core living costs; HMRC and legal obligations active; liquid buffer rebuilding toward the £10,000 Phase 3 Trigger Gate.",
+              bottlenecks: "Ad-hoc cash checks causing low-grade anxiety; unsequenced tax/legal paperwork creating surprise spikes; scattered notes inside finance-coach.",
+              levers: "Execute repeatable 6-step Payday sort; track HMRC/legal milestones as concrete Linear project steps; centralise cashflow status in Cockpit.",
+              guardrails: "No speculative investments or major fixed commitments until HMRC/legal cleared and £10,000 floor verified."
+            }
+          },
+          {
+            id: "relationships",
+            title: "Relationships & Family",
+            spokeUri: "wiki:life-os/case-formulation-relationships.md",
+            familyClass: "fam-rose",
+            initiative6: "Relationships & Family",
+            initiative7: "Relationships & Family",
+            pillar3: "Health, Relationships & Sustainable Operations",
+            doctrine: "Stay genuinely present with mum, siblings, and partner through protected rituals rather than reducing loved ones to a productivity queue.",
+            guardrails: "Sunday 1pm family call and partner date nights are protected calendar anchors; never turn intimate presence into granular Linear tickets.",
+            superfocusPointer: "Support Area: Sunday 1pm Family Call & weekly partner date night",
+            formulation: {
+              baseline: "Steady connection with partner, mum, and siblings; Sunday 1pm call cadence established; March 2027 Malaysia family visit + optional Japan extension on horizon.",
+              bottlenecks: "Evening hyperfocus spillover past 21:30 eroding presence; late trip logistics creating avoidable friction close to travel dates.",
+              levers: "Enforce 21:30 evening hard stop; run lightweight Next project for March 2027 Malaysia/Japan logistics; protect recurring non-task rituals.",
+              guardrails: "Zero relationship micro-tasks in Linear; travel project strictly logistical (bookings, leave, budget)."
+            }
+          },
+          {
+            id: "household",
+            title: "Household & Estate",
+            spokeUri: "wiki:life-os/case-formulation-household.md",
+            familyClass: "fam-orange",
+            initiative6: "Household & Estate",
+            initiative7: "Household & Estate",
+            pillar3: "Health, Relationships & Sustainable Operations",
+            doctrine: "Maintain a calm physical base, tidy estate/admin paperwork, and roadworthy bicycle via lightweight registers and a single weekly reset.",
+            guardrails: "Batch household chores into the Weekly Household Reset rather than letting small admin fragments interrupt deep study blocks.",
+            superfocusPointer: "Support Area: Weekly Household Reset & bicycle maintenance check",
+            formulation: {
+              baseline: "Core home environment stable; estate documents and bicycle upkeep previously scattered across ad-hoc notes and life-coach contract files.",
+              bottlenecks: "Context-switching from study to minor domestic repairs/admin; undocumented renewal dates creating sudden urgency.",
+              levers: "Maintain concise Wiki registers (home, estate, bicycle); timebox upkeep inside one weekly Superfocus reset block.",
+              guardrails: "No multi-day DIY rabbit holes during Season 1 exam/MSc crunch; defer non-urgent upgrades."
+            }
+          },
+          {
+            id: "health",
+            title: "Health & Self-Care",
+            spokeUri: "wiki:life-os/case-formulation-health.md",
+            familyClass: "fam-leaf",
+            initiative6: "Health & Self-Care",
+            initiative7: "Health & Self-Care",
+            pillar3: "Health, Relationships & Sustainable Operations",
+            doctrine: "Protect physical vitality, whole-food nutrition, psychoanalysis, and ADHD nervous-system regulation as the substrate everything else depends on.",
+            guardrails: "06:30 10m Morning Yoga, 21:30 hard stop, GP follow-up cadence, and strict clinical/private boundary (never publish health logs).",
+            superfocusPointer: "Support Area: 06:30 10m Morning Yoga, diet/exercise & psychoanalysis",
+            formulation: {
+              baseline: "Morning yoga anchor and psychoanalysis active; GP follow-up pending; holistic ADHD regulation documented in cross-domain formulation.",
+              bottlenecks: "Late-night coding or study pushing past 21:30; erratic transitions between Boots shifts and deep cognitive work triggering overwhelm.",
+              levers: "Use Evening Temptation Bundling to land the 21:30 stop; pair 06:30 yoga with immediate hydration/fuel; log patterns in weekly journals.",
+              guardrails: "Never sacrifice sleep to rescue a missed sprint; keep clinical details strictly private in Wiki."
+            }
+          },
+          {
+            id: "growth",
+            title: "Growth, MSc & LLM Wiki",
+            spokeUri: "wiki:life-os/case-formulation-growth.md",
+            familyClass: "fam-violet",
+            initiative6: "Growth, MSc & LLM Wiki",
+            initiative7: "Growth, MSc & LLM Wiki (+ 7th: Engineering & AI Leverage)",
+            pillar3: "Mastery, Career & Lifelong Learning / LLM Wiki, Journalling & AI Leverage",
+            doctrine: "Cultivate a reflective mind through weekly journalling, MSc mastery, Network+ completion, Japanese & Oxford Pernah Berangan horizons, and a pure-knowledge Karpathy LLM Wiki.",
+            guardrails: "Keep ~/Repos/wiki strictly pure knowledge (zero tasks, ENG-91); verify KCL AI rules (ENG-93) before folding MSc notes; run fortnightly Maughan Library sprints.",
+            superfocusPointer: "Season 1 Primary: Network+ (>=720/900), MSc LEL essay, fortnightly Maughan sprints",
+            formulation: {
+              baseline: "MSc LEL essay & dissertation brief active; Network+ finishing; Zotero PDFs renamed and awaiting relink (ENG-92); Karpathy LLM Wiki architecture adopted.",
+              bottlenecks: "Task/note mixing in Wiki; unverified KCL AI boundaries blocking MSc note ingestion; tool-building (Sandcastle/Nightshift) tempting attention away from primary study.",
+              levers: "Separate Linear control plane from Wiki knowledge plane; complete ENG-93 -> ENG-92 -> ENG-91; defer Sandcastle hardening (ENG-67/ENG-88) until ~2026-12-09.",
+              guardrails: "No Sandcastle infra sprints during MSc/Network+ exam window; publish outward only via sanitised syafiqkay.com seam (ENG-61)."
+            }
+          }
+        ];
+
+        var CROSS_FORMULATION = {
+          uri: "wiki:life-os/case-formulation-holistic-self-care-and-adhd-regulation.md",
+          title: "Cross-Domain Case Formulation: Holistic Self-Care & ADHD Regulation",
+          summary: "Synthesises how sleep boundary (21:30 stop), morning somatic grounding (06:30 10m yoga), off-site Maughan Library sprints, and Evening Temptation Bundling stabilise executive function across all six missions.",
+          sections: {
+            baseline: "ADHD executive capacity fluctuates sharply with sleep regularity, shift transitions, and environment cues (home desk vs Maughan Library).",
+            bottlenecks: "Unbounded evening hyperfocus, decision fatigue from scattered coach workspaces, and guilt loops after missed rigid schedules.",
+            levers: "Three-tier OS separation (Wiki calm truth, Linear strategy, Superfocus <=12w system), Temptation Bundling at 21:30, and compassionate weekly reflection.",
+            guardrails: "Maximum 12-week active Season scope in Superfocus; zero new coach workspaces; immediate stop at 21:30."
+          }
+        };
+
+        var GPS_PROJECTS = [
+          {
+            id: "GPS-1",
+            team: "STR",
+            horizon: "In Progress / Now",
+            horizonBadge: "status status-success",
+            title: "Tie up Network+ and MSc loose ends for Career Plan Phase 1",
+            initiative6: "Career & Craft",
+            initiative3: "Mastery, Career & Lifelong Learning",
+            initiative7: "Career & Craft",
+            familyClass: "fam-blue",
+            brief: {
+              initiative: "Career & Craft (6/7 PARA) / Mastery, Career & Lifelong Learning (3 Pillars)",
+              goalThesis: "Clear Network+ (>=720/900) and open MSc LEL loose ends so Career Plan Phase 1 closes cleanly and Phase 3 Gate 1 (MSc Submitted) stays on track.",
+              horizonExit: "Now (Season 1) — Exit when Network+ exam passed (>=720/900) and MSc LEL deliverables submitted (>=80% Plan confidence).",
+              bottlenecksSystem: "Boots shift fatigue & fragmented study blocks -> Fortnightly Maughan Library sprints + Superfocus Season 1 primary study blocks.",
+              killDeferLinks: "Defer Phase 2 job hunting & horizontal IT detours (UCLH EHR) until Phase 1 done. Links: STR-8, ENG-92, ENG-93."
+            }
+          },
+          {
+            id: "GPS-2",
+            team: "STR",
+            horizon: "In Progress / Now",
+            horizonBadge: "status status-success",
+            title: "Stabilise cashflow, clear HMRC and legal deadlines, and build the £10,000 savings floor",
+            initiative6: "Financial Autonomy",
+            initiative3: "Health, Relationships & Sustainable Operations",
+            initiative7: "Financial Autonomy",
+            familyClass: "fam-teal",
+            brief: {
+              initiative: "Financial Autonomy (6/7 PARA) / Health, Relationships & Sustainable Operations (3 Pillars)",
+              goalThesis: "Eliminate financial friction and pass Phase 3 Gate 2 (£10,000 liquid floor) while clearing HMRC and legal obligations on time.",
+              horizonExit: "Now (Season 1 -> Q1 2027) — Exit when HMRC/legal deadlines settled and £10,000 liquid savings verified (>=85% Plan confidence).",
+              bottlenecksSystem: "Irregular cash review & legacy finance-coach sprawl -> Payday 6-step salary sort (45m) + Superfocus Support Area ledger ritual.",
+              killDeferLinks: "Freeze discretionary fixed commitments until £10k floor holds. Links: STR-7, finance-coach retirement."
+            }
+          },
+          {
+            id: "GPS-3",
+            team: "STR",
+            horizon: "Planned / Next",
+            horizonBadge: "status status-info",
+            title: "Transition into an AI safety autonomous agent developer role by September 2029",
+            initiative6: "Career & Craft",
+            initiative3: "Mastery, Career & Lifelong Learning",
+            initiative7: "Career & Craft",
+            familyClass: "fam-blue",
+            brief: {
+              initiative: "Career & Craft (6/7 PARA) / Mastery, Career & Lifelong Learning (3 Pillars)",
+              goalThesis: "Convert MSc technical depth, autonomous agent engineering craft, and public syafiqkay.com artefacts into an AI Safety agent developer role by Sep 2029.",
+              horizonExit: "Next (Unlocks after Phase 3 Gates: MSc Submitted + £10,000 Savings) — Exit at signed AI Safety / agent-engineering offer (>=80% Plan confidence once gated).",
+              bottlenecksSystem: "Premature job switching & horizontal IT distractions -> Sequential gating + portfolio proofs built from real agent workflows.",
+              killDeferLinks: "Kill/reject horizontal EHR/IT support roles immediately; re-evaluate Plan B if AI Safety market shifts by 2028. Links: STR-8, ENG-61."
+            }
+          },
+          {
+            id: "GPS-4",
+            team: "STR",
+            horizon: "Backlog / Later",
+            horizonBadge: "status status-neutral",
+            title: "Build a lifestyle business to replace Boots pharmacist shifts as Plan Z (STR-1)",
+            initiative6: "Career & Craft",
+            initiative3: "Mastery, Career & Lifelong Learning",
+            initiative7: "Career & Craft",
+            familyClass: "fam-slate",
+            brief: {
+              initiative: "Career & Craft (6/7 PARA) / Mastery, Career & Lifelong Learning (3 Pillars)",
+              goalThesis: "Maintain an actionable Plan Z entrepreneurial option that can replace Boots pharmacist shift income if Plan A/B stalls or autonomy demands it.",
+              horizonExit: "Later (Parked Backlog) — Exit when validated offer replaces baseline shift income (>=80% Plan confidence when activated).",
+              bottlenecksSystem: "Premature business ideation stealing Season 1 study focus -> Cleanly parked in Linear Backlog (STR-1) outside Superfocus.",
+              killDeferLinks: "Strictly deferred until Phase 1 closeout and £10k floor; kill any side-project build before gate completion. Links: STR-1."
+            }
+          },
+          {
+            id: "GPS-5",
+            team: "STR",
+            horizon: "Planned / Next",
+            horizonBadge: "status status-info",
+            title: "Deliver the March 2027 Malaysia family visit and optional Japan extension",
+            initiative6: "Relationships & Family",
+            initiative3: "Health, Relationships & Sustainable Operations",
+            initiative7: "Relationships & Family",
+            familyClass: "fam-rose",
+            brief: {
+              initiative: "Relationships & Family (6/7 PARA) / Health, Relationships & Sustainable Operations (3 Pillars)",
+              goalThesis: "Deliver an unhurried, well-funded March 2027 family visit to Malaysia (and optional Japan extension supporting Pernah Berangan dream).",
+              horizonExit: "Next (Q4 2026 booking -> March 2027 travel) — Exit on return with leave, flights, family time, and budget honoured (>=85% Plan confidence).",
+              bottlenecksSystem: "Last-minute Boots annual leave & flight price spikes -> Early milestone dates in Linear + dedicated trip sink-fund bucket.",
+              killDeferLinks: "Drop Japan extension automatically if £10,000 floor or MSc deadline would be compromised. Links: STR-12."
+            }
+          },
+          {
+            id: "GPS-6",
+            team: "ENG",
+            horizon: "In Progress / Now",
+            horizonBadge: "status status-success",
+            title: "Build a pure-knowledge Karpathy LLM Wiki and Zotero research pipeline",
+            initiative6: "Growth, MSc & LLM Wiki",
+            initiative3: "LLM Wiki, Journalling & AI Leverage",
+            initiative7: "Engineering & AI Leverage (7th Area)",
+            familyClass: "fam-violet",
+            brief: {
+              initiative: "Growth, MSc & LLM Wiki (6 PARA) / LLM Wiki, Journalling & AI Leverage (3 Pillars) / Engineering & AI Leverage (7th Area)",
+              goalThesis: "Establish ~/Repos/wiki as a pure Basic Memory knowledge graph fed by Zotero sources (ENG-92), governed by KCL AI rules (ENG-93), and publishing safely to syafiqkay.com (ENG-61).",
+              horizonExit: "Now (Season 1) — Exit when ENG-91, ENG-92, ENG-93, ENG-98 are closed and syafiqkay.com export seam (ENG-61) is specified (>=85% Plan confidence).",
+              bottlenecksSystem: "Tasks leaking into wiki + broken renamed OneDrive PDF paths -> Plane split (ENG-90), task strip (ENG-91), Zotero relink (ENG-92), noem bm graph traversal.",
+              killDeferLinks: "Halt custom UI bells and whistles; defer automated Wiki->Linear sync to Fog of War. Links: ENG-98, ENG-91, ENG-92, ENG-93, ENG-61."
+            }
+          },
+          {
+            id: "GPS-7",
+            team: "ENG",
+            horizon: "Backlog / Later",
+            horizonBadge: "status status-neutral",
+            title: "Harden Sandcastle and Nightshift autonomous factory reliability",
+            initiative6: "Growth, MSc & LLM Wiki",
+            initiative3: "LLM Wiki, Journalling & AI Leverage",
+            initiative7: "Engineering & AI Leverage (7th Area)",
+            familyClass: "fam-gold",
+            brief: {
+              initiative: "Growth, MSc & LLM Wiki (6 PARA) / LLM Wiki, Journalling & AI Leverage (3 Pillars) / Engineering & AI Leverage (7th Area)",
+              goalThesis: "Make autonomous Nightshift execution and Sandcastle pre-flight admission reliable enough for hands-off engineering delivery.",
+              horizonExit: "Later (Deferred until ~2026-12-09) — Exit when ENG-67 pre-flight & ENG-88 reliability rethink pass unattended soak (>=80% Plan confidence).",
+              bottlenecksSystem: "Meta-engineering rabbit holes competing with MSc/Network+ Season 1 -> Hard freeze until ~2026-12-09; keep ENG-81..87 queued.",
+              killDeferLinks: "Kill any ad-hoc Sandcastle tinkering before 2026-12-09; use manual Planner boundaries until then. Links: ENG-67, ENG-88, ENG-81..87."
+            }
+          }
+        ];
+
+        var COCKPIT_RADAR = [
+          {
+            title: "1. Completed Spine & Preflight",
+            badge: "Done",
+            badgeClass: "status status-success",
+            cardStyle: "border-left: 4px solid var(--sk-green);",
+            items: [
+              "STR-3: Wayfinder Slice 0 / Preflight & ADR 0024 alignment completed",
+              "STR-4: Plane separation & skills audit foundation completed",
+              "STR-5: Basic Memory graph leverage baseline completed"
+            ]
+          },
+          {
+            title: "2. Active Wayfinder Frontier (STR-6..12)",
+            badge: "Unblocked",
+            badgeClass: "status status-error",
+            cardStyle: "border-left: 4px solid var(--sk-coral);",
+            items: [
+              "STR-6 (Active): Draft Life Compass in Wiki & publish Cockpit Dashboard, Initiatives, and GPS Projects",
+              "STR-7: Finance vertical slice & Payday 6-step runbook",
+              "STR-8: Career vertical slice (ABZ + STR-1)",
+              "STR-9: Growth vertical slice (MSc + Net+ + LLM Wiki)",
+              "STR-10: Household vertical slice (Registers & Reset)",
+              "STR-11: Health vertical slice (Yoga, GP, ADHD)",
+              "STR-12: Relationships vertical slice (Rituals & Malaysia 2027)"
+            ]
+          },
+          {
+            title: "3. Active STR & ENG GPS Projects",
+            badge: "Now / Next",
+            badgeClass: "status status-info",
+            cardStyle: "border-left: 4px solid var(--sk-blue);",
+            items: [
+              "STR Now: Network+ & MSc Phase 1 loose ends",
+              "STR Now: Cashflow, HMRC/legal & £10,000 floor",
+              "ENG Now: Karpathy LLM Wiki & Zotero pipeline",
+              "STR Next: AI Safety Sep 2029 & Mar 2027 Malaysia trip",
+              "STR/ENG Later: STR-1 Plan Z & Sandcastle (~2026-12-09)"
+            ]
+          },
+          {
+            title: "4. ENG Triage & Human Review Queue",
+            badge: "ENG-90..101",
+            badgeClass: "status status-warning",
+            cardStyle: "border-left: 4px solid var(--sk-warning);",
+            items: [
+              "ENG-90..95: Plane split, Wiki task strip (ENG-91), Zotero relink (ENG-92), KCL AI rules (ENG-93), Pocock study (ENG-94), Folio CLI (ENG-95)",
+              "ENG-96..101: Active Wiki/Noem/Folio engineering triage & slice tickets",
+              "ENG-88 (ready-for-human): Sandcastle/Nightshift reliability rethink",
+              "ENG-67 (ready-for-human): Sandcastle pre-flight & Nightshift retro"
+            ]
+          }
+        ];
+
+        var MANIFEST_ROWS = [
+          {
+            category: "formulations",
+            source: "life-coach/formulations/holistic-self-care-and-adhd-regulation.md",
+            target: "wiki:life-os/case-formulation-holistic-self-care-and-adhd-regulation.md",
+            disposition: "Migrated as cross-domain formulation",
+            badgeClass: "status status-success",
+            owner: "STR-6 / STR-11"
+          },
+          {
+            category: "contracts",
+            source: "life-coach/contract/season-2026-q4.md",
+            target: "wiki:life-os/season-2026-q4-blueprint-and-life-os-state.md",
+            disposition: "Migrated as Season 2026 Q4 state note",
+            badgeClass: "status status-success",
+            owner: "STR-6"
+          },
+          {
+            category: "journals",
+            source: "life-coach/journals/2026/11/2026-11-15.md & 2026-11-22.md",
+            target: "wiki:journals/2026/11/",
+            disposition: "Moved to Wiki daily/weekly journals",
+            badgeClass: "status status-info",
+            owner: "STR-6"
+          },
+          {
+            category: "sessions",
+            source: "life-coach/sessions/*.md",
+            target: "wiki:research/",
+            disposition: "Folded into Wiki research archive",
+            badgeClass: "status status-info",
+            owner: "STR-6"
+          },
+          {
+            category: "contracts",
+            source: "life-coach/contract/growth-and-hobbies.md",
+            target: "wiki:life-os/life-compass.md (Growth) + STR-9",
+            disposition: "Folded into Mission + Domain Slice",
+            badgeClass: "status status-warning",
+            owner: "STR-9"
+          },
+          {
+            category: "contracts",
+            source: "life-coach/contract/household-and-admin.md",
+            target: "wiki:life-os/life-compass.md (Household) + STR-10",
+            disposition: "Folded into Mission + Domain Slice",
+            badgeClass: "status status-warning",
+            owner: "STR-10"
+          },
+          {
+            category: "contracts",
+            source: "life-coach/contract/family-and-relationships-stewardship-contract.md",
+            target: "wiki:life-os/life-compass.md (Relationships) + STR-12",
+            disposition: "Folded into Mission + Domain Slice",
+            badgeClass: "status status-warning",
+            owner: "STR-12"
+          },
+          {
+            category: "contracts",
+            source: "life-coach/contract/finance-and-savings-stewardship-contract.md",
+            target: "wiki:life-os/life-compass.md (Finance) + STR-7",
+            disposition: "Folded into Mission + Domain Slice",
+            badgeClass: "status status-warning",
+            owner: "STR-7"
+          },
+          {
+            category: "contracts",
+            source: "life-coach/contract/life-coach-contract.md",
+            target: "wiki:life-os/life-compass.md + STR-7..STR-12",
+            disposition: "Folded & life-coach retired",
+            badgeClass: "status status-warning",
+            owner: "STR-6..STR-12"
+          },
+          {
+            category: "legacy-wiki",
+            source: "wiki:tasks/life-compass.md",
+            target: "Superseded by wiki:life-os/life-compass.md",
+            disposition: "Marked superseded for ENG-91",
+            badgeClass: "status status-error",
+            owner: "ENG-91"
+          }
+        ];
+
+        var DIFF_LEDGER = [
+          {
+            surface: "Life Compass Authoritative Note",
+            legacy: "wiki:life-os/life-compass.md is a superseded/stub note split against wiki:tasks/life-compass.md and life-coach/contract/life-coach-contract.md.",
+            target: "wiki:life-os/life-compass.md (status: active) holds Lifelong Vision, Phase 3 Gates, Personal Policies, 6 Missions, and links/formulations; wiki:tasks/life-compass.md marked superseded for ENG-91."
+          },
+          {
+            surface: "Linear Cockpit Dashboard Doc",
+            legacy: "Cockpit Dashboard v1 (a82a76c4-cc08-4799-9c5e-8c88860ae6c2) pre-dates STR-3..5 completion and STR-6..12 vertical slices.",
+            target: "Cockpit Dashboard v2 mirrors Life Compass read-only, displays STR-3..5 done, STR-6..12 frontier, 7 GPS Projects, ENG-90..101 / ENG-88 / ENG-67 radar, and dependency diagram."
+          },
+          {
+            surface: "Linear Initiatives & GPS Projects",
+            legacy: "Loose STR/ENG projects and legacy coach tickets (ENG-30..34) without uniform PARA Initiatives or 5-line Helen Sword GPS briefs.",
+            target: "7 PARA Area Initiatives (6 Missions + Engineering & AI Leverage) governing all 7 Helen Sword GPS Projects (>=80% Plan confidence) with explicit Now/Next/Later horizons."
+          },
+          {
+            surface: "life-coach Workspace Files",
+            legacy: "Active daily/seasonal contracts, formulations, journals (2026-11-15, 2026-11-22), and sessions/*.md stranded inside life-coach.",
+            target: "Formulation -> wiki:life-os/, season-2026-q4 -> wiki:life-os/season-2026-q4-blueprint-and-life-os-state.md, journals -> wiki:journals/2026/11/, sessions -> wiki:research/, contracts -> STR-7..12."
+          },
+          {
+            surface: "Superfocus Execution Boundary",
+            legacy: "Risk of mixing multi-year strategy, backlog coding projects, and daily tasks in one tool.",
+            target: "Read-only <=12w Season 1 System pointer: primary study/career goals, weekly Support Areas (Payday sort, Yoga, Sunday call, Household reset), and Defuse Queue only."
+          }
+        ];
+
+        // ============================================================
+        // SAFE DOM HELPERS (Zero innerHTML, Zero backticks)
+        // ============================================================
+        function el(tag, attrs, children) {
+          var node = document.createElement(tag);
+          if (attrs) {
+            Object.keys(attrs).forEach(function (k) {
+              if (k === "className") {
+                node.className = attrs[k];
+              } else if (k === "textContent") {
+                node.textContent = attrs[k];
+              } else if (k === "style") {
+                node.setAttribute("style", attrs[k]);
+              } else if (attrs[k] !== null && attrs[k] !== undefined) {
+                node.setAttribute(k, String(attrs[k]));
+              }
+            });
+          }
+          if (children !== undefined && children !== null) {
+            if (Array.isArray(children)) {
+              children.forEach(function (child) {
+                if (child === null || child === undefined) return;
+                if (typeof child === "string") {
+                  node.appendChild(document.createTextNode(child));
+                } else {
+                  node.appendChild(child);
+                }
+              });
+            } else if (typeof children === "string") {
+              node.appendChild(document.createTextNode(children));
+            } else {
+              node.appendChild(children);
+            }
+          }
+          return node;
+        }
+
+        function clearNode(node) {
+          while (node.firstChild) {
+            node.removeChild(node.firstChild);
+          }
+        }
+
+        function buildBriefDL(proj) {
+          return el("dl", { className: "va-brief-dl" }, [
+            el("dt", { textContent: "1. Initiative" }),
+            el("dd", { textContent: proj.brief.initiative }),
+            el("dt", { textContent: "2. Goal & Thesis" }),
+            el("dd", { textContent: proj.brief.goalThesis }),
+            el("dt", { textContent: "3. Horizon & Exit (Plan >=80%)" }),
+            el("dd", { textContent: proj.brief.horizonExit }),
+            el("dt", { textContent: "4. Bottlenecks & System" }),
+            el("dd", { textContent: proj.brief.bottlenecksSystem }),
+            el("dt", { textContent: "5. Kill / Defer & Links" }),
+            el("dd", { textContent: proj.brief.killDeferLinks })
+          ]);
+        }
+
+        function buildSpineDiagramSVG(initiativeLabel) {
+          var svgNS = "http://www.w3.org/2000/svg";
+          var svg = document.createElementNS(svgNS, "svg");
+          svg.setAttribute("viewBox", "0 0 920 120");
+          svg.setAttribute("style", "width:100%; min-width:680px; height:auto; display:block;");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", "Cockpit 5-step architecture chain diagram");
+
+          var steps = [
+            { x: 10, w: 155, tag: "WIKI", title: "Lifelong Vision", sub: "Authoritative truth", fill: "var(--sk-family-coral-surface)", stroke: "var(--sk-coral)" },
+            { x: 190, w: 155, tag: "WIKI", title: "6 Missions", sub: "Doctrine & Formulations", fill: "var(--sk-family-blue-surface)", stroke: "var(--sk-family-blue-mark)" },
+            { x: 370, w: 165, tag: "LINEAR", title: initiativeLabel, sub: "PARA Area containers", fill: "var(--sk-family-teal-surface)", stroke: "var(--sk-family-teal-mark)" },
+            { x: 560, w: 165, tag: "LINEAR", title: "7 GPS Projects", sub: "STR & ENG (>=80% Plan)", fill: "var(--sk-family-violet-surface)", stroke: "var(--sk-family-violet-mark)" },
+            { x: 750, w: 160, tag: "SUPERFOCUS", title: "Season 1 <=12w", sub: "Daily System & Habits", fill: "var(--sk-family-leaf-surface)", stroke: "var(--sk-family-leaf-mark)" }
+          ];
+
+          steps.forEach(function (st, idx) {
+            var rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("x", String(st.x));
+            rect.setAttribute("y", "16");
+            rect.setAttribute("width", String(st.w));
+            rect.setAttribute("height", "86");
+            rect.setAttribute("rx", "8");
+            rect.setAttribute("fill", st.fill);
+            rect.setAttribute("stroke", st.stroke);
+            rect.setAttribute("stroke-width", "1.75");
+            svg.appendChild(rect);
+
+            var t1 = document.createElementNS(svgNS, "text");
+            t1.setAttribute("x", String(st.x + 12));
+            t1.setAttribute("y", "37");
+            t1.setAttribute("font-family", "IBM Plex Mono, monospace");
+            t1.setAttribute("font-size", "10");
+            t1.setAttribute("font-weight", "600");
+            t1.setAttribute("fill", "var(--sk-muted)");
+            t1.textContent = st.tag;
+            svg.appendChild(t1);
+
+            var t2 = document.createElementNS(svgNS, "text");
+            t2.setAttribute("x", String(st.x + 12));
+            t2.setAttribute("y", "60");
+            t2.setAttribute("font-family", "IBM Plex Sans, sans-serif");
+            t2.setAttribute("font-size", "13");
+            t2.setAttribute("font-weight", "700");
+            t2.setAttribute("fill", "var(--sk-ink)");
+            t2.textContent = st.title;
+            svg.appendChild(t2);
+
+            var t3 = document.createElementNS(svgNS, "text");
+            t3.setAttribute("x", String(st.x + 12));
+            t3.setAttribute("y", "82");
+            t3.setAttribute("font-family", "IBM Plex Sans, sans-serif");
+            t3.setAttribute("font-size", "11");
+            t3.setAttribute("fill", "var(--sk-muted)");
+            t3.textContent = st.sub;
+            svg.appendChild(t3);
+
+            if (idx < steps.length - 1) {
+              var next = steps[idx + 1];
+              var line = document.createElementNS(svgNS, "path");
+              var x1 = st.x + st.w + 2;
+              var x2 = next.x - 4;
+              line.setAttribute("d", "M " + x1 + " 59 L " + x2 + " 59");
+              line.setAttribute("stroke", "var(--sk-muted)");
+              line.setAttribute("stroke-width", "2");
+              svg.appendChild(line);
+
+              var arrow = document.createElementNS(svgNS, "path");
+              arrow.setAttribute("d", "M " + (x2 - 5) + " 54 L " + (x2 + 2) + " 59 L " + (x2 - 5) + " 64 Z");
+              arrow.setAttribute("fill", "var(--sk-muted)");
+              svg.appendChild(arrow);
+            }
+          });
+
+          return svg;
+        }
+
+        // ============================================================
+        // RENDER VARIANT A: 4-BAND STACKED DOCUMENT + DASHBOARD
+        // ============================================================
+        function renderVariantA() {
+          var root = document.getElementById("variant-a");
+          clearNode(root);
+
+          // BAND 1: Life Compass Unified Authoritative Preview
+          var band1 = el("section", { className: "va-band", "aria-label": "Band 1: Life Compass Unified Preview" });
+          band1.appendChild(
+            el("div", { className: "va-band-head" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "Band 1 · Authoritative Wiki Document · " + LIFE_COMPASS.uri }),
+                el("h2", { textContent: "Unified Life Compass & Co-located Case Formulations" })
+              ]),
+              el("div", { className: "d-flex gap-2 flex-wrap align-items-center" }, [
+                el("span", { className: "status status-success", textContent: LIFE_COMPASS.status }),
+                el("span", { className: "status status-info", textContent: "Co-located 4-Section Formulations" })
+              ])
+            ])
+          );
+
+          band1.appendChild(
+            el("blockquote", { className: "va-vision-quote" }, [
+              el("strong", { textContent: "Lifelong Vision: " }),
+              el("span", { textContent: "\"" + LIFE_COMPASS.vision + "\"" })
+            ])
+          );
+
+          // Phase 3 Trigger Gate Scoreboard
+          var gateGrid = el("div", { className: "va-gate-grid" });
+          LIFE_COMPASS.triggerGates.forEach(function (g) {
+            gateGrid.appendChild(
+              el("div", { className: "va-gate-box" }, [
+                el("div", { className: "d-flex justify-content-between align-items-center gap-2 mb-1 flex-wrap" }, [
+                  el("strong", { textContent: g.title }),
+                  el("span", { className: g.badgeClass, textContent: g.status })
+                ]),
+                el("p", { className: "mb-0 subtle", textContent: g.detail })
+              ])
+            );
+          });
+          band1.appendChild(gateGrid);
+
+          // Personal Policies & Guardrails
+          band1.appendChild(el("div", { className: "eyebrow", textContent: "Personal Policies, Guardrails & Pernah Berangan Horizons" }));
+          var policyUl = el("ul", { className: "va-policy-list" });
+          LIFE_COMPASS.policies.forEach(function (p) {
+            policyUl.appendChild(
+              el("li", null, [
+                el("strong", { textContent: p.name + ": " }),
+                el("span", { textContent: p.text })
+              ])
+            );
+          });
+          band1.appendChild(policyUl);
+
+          // Accordions header + Expand/Collapse all controls
+          var accControls = el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2" }, [
+            el("div", { className: "eyebrow", textContent: "The 6 Exploratory Missions (Mission Doctrine + Co-located 4-Section Living Case Formulation)" }),
+            el("div", { className: "d-flex gap-2" }, [
+              el("button", { type: "button", className: "btn btn-sm btn-outline-secondary", id: "va-expand-all", textContent: "Expand all 6" }),
+              el("button", { type: "button", className: "btn btn-sm btn-outline-secondary", id: "va-collapse-all", textContent: "Collapse all" })
+            ])
+          ]);
+          band1.appendChild(accControls);
+
+          var accList = el("div", { className: "va-accordion-list" });
+          MISSIONS.forEach(function (m, idx) {
+            var details = el("details", { className: "va-mission-details" });
+            if (idx === 0) details.setAttribute("open", "open");
+
+            details.appendChild(
+              el("summary", null, [
+                el("span", { className: "d-flex align-items-center gap-2 flex-wrap" }, [
+                  el("span", { className: "family-tag " + m.familyClass, textContent: "Mission " + (idx + 1) }),
+                  el("span", { textContent: m.title })
+                ]),
+                el("span", { className: "subtle", textContent: "Doctrine + 4-Section Formulation (click to toggle)" })
+              ])
+            );
+
+            details.appendChild(
+              el("div", { className: "va-mission-body" }, [
+                el("div", null, [
+                  el("div", { className: "eyebrow mb-1", textContent: "Mission Doctrine & Guardrails" }),
+                  el("p", { style: "font-size:0.9rem; margin-bottom:0.65rem;", textContent: m.doctrine }),
+                  el("p", { style: "font-size:0.86rem; margin-bottom:0;", className: "subtle" }, [
+                    el("strong", { textContent: "Guardrails: " }),
+                    el("span", { textContent: m.guardrails })
+                  ])
+                ]),
+                el("div", null, [
+                  el("div", { className: "eyebrow mb-1", textContent: "Co-located 4-Section Living Case Formulation" }),
+                  el("div", { className: "va-formulation-grid" }, [
+                    el("div", { className: "va-form-cell" }, [
+                      el("div", { className: "eyebrow", textContent: "1. Current Baseline" }),
+                      el("p", { className: "mb-0 mt-1", textContent: m.formulation.baseline })
+                    ]),
+                    el("div", { className: "va-form-cell" }, [
+                      el("div", { className: "eyebrow", textContent: "2. Bottlenecks & Failure Modes" }),
+                      el("p", { className: "mb-0 mt-1", textContent: m.formulation.bottlenecks })
+                    ]),
+                    el("div", { className: "va-form-cell" }, [
+                      el("div", { className: "eyebrow", textContent: "3. Active Hypotheses & Levers" }),
+                      el("p", { className: "mb-0 mt-1", textContent: m.formulation.levers })
+                    ]),
+                    el("div", { className: "va-form-cell" }, [
+                      el("div", { className: "eyebrow", textContent: "4. Guardrails" }),
+                      el("p", { className: "mb-0 mt-1", textContent: m.formulation.guardrails })
+                    ])
+                  ])
+                ])
+              ])
+            );
+            accList.appendChild(details);
+          });
+          band1.appendChild(accList);
+
+          // Cross-domain link card
+          band1.appendChild(
+            el("div", { className: "va-cross-card" }, [
+              el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1" }, [
+                el("strong", { textContent: CROSS_FORMULATION.title }),
+                el("code", { textContent: CROSS_FORMULATION.uri })
+              ]),
+              el("p", { className: "mb-0", style: "font-size:0.88rem;", textContent: CROSS_FORMULATION.summary })
+            ])
+          );
+          root.appendChild(band1);
+
+          // BAND 2: Linear Cockpit Dashboard Mirror
+          var band2 = el("section", { className: "va-band", "aria-label": "Band 2: Linear Cockpit Dashboard Mirror" });
+          band2.appendChild(
+            el("div", { className: "va-band-head" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "Band 2 · Linear Document Mirror · ID a82a76c4-cc08-4799-9c5e-8c88860ae6c2" }),
+                el("h2", { textContent: "Cockpit Dashboard (Linear Control & Strategy Plane)" })
+              ]),
+              el("span", { className: "status status-info", textContent: "Read-only Life Compass Mirror + Action Radar" })
+            ])
+          );
+
+          var radarGrid = el("div", { className: "va-radar-grid" });
+          COCKPIT_RADAR.forEach(function (col) {
+            var ul = el("ul", { className: "mb-0", style: "padding-left:1.05rem;" });
+            col.items.forEach(function (item) {
+              ul.appendChild(el("li", { style: "margin-bottom:0.35rem;", textContent: item }));
+            });
+            radarGrid.appendChild(
+              el("article", { className: "va-radar-col", style: col.cardStyle }, [
+                el("div", { className: "d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap" }, [
+                  el("strong", { textContent: col.title }),
+                  el("span", { className: col.badgeClass, textContent: col.badge })
+                ]),
+                ul
+              ])
+            );
+          });
+          band2.appendChild(radarGrid);
+
+          band2.appendChild(
+            el("div", { className: "va-gate-box mb-3" }, [
+              el("div", { className: "eyebrow mb-1", textContent: "Read-Only Life Compass Mirror (Synced from wiki:life-os/life-compass.md)" }),
+              el("p", { className: "mb-1", style: "font-size:0.88rem;", textContent: "Vision: " + LIFE_COMPASS.vision }),
+              el("p", { className: "mb-0 subtle", textContent: "Active Phase 3 Gates: MSc Submitted + £10,000 Liquid Savings. Daily execution & habits stay in Superfocus <=12w." })
+            ])
+          );
+
+          band2.appendChild(
+            el("div", { className: "va-svg-wrap" }, [
+              el("div", { className: "eyebrow mb-2", textContent: "Dependency Chain (Lifelong Vision -> 6 Missions -> 6 Initiatives -> 7 GPS Projects -> Superfocus <=12w)" }),
+              buildSpineDiagramSVG("6 Initiatives")
+            ])
+          );
+          root.appendChild(band2);
+
+          // BAND 3: 6 Linear Initiatives (PARA Areas) & 7 Helen Sword GPS Projects
+          var band3 = el("section", { className: "va-band", "aria-label": "Band 3: 6 Linear Initiatives and 7 Helen Sword GPS Projects" });
+          band3.appendChild(
+            el("div", { className: "va-band-head" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "Band 3 · 6 PARA Area Initiatives & 7 Helen Sword GPS Projects" }),
+                el("h2", { textContent: "Strategic Thesis Briefs (5-Line Standard)" })
+              ]),
+              el("span", { className: "status status-success", textContent: "Plan >=80% gate enforced before Now" })
+            ])
+          );
+
+          MISSIONS.forEach(function (m, idx) {
+            var projects = GPS_PROJECTS.filter(function (p) {
+              return p.initiative6 === m.initiative6;
+            });
+            var group = el("div", { className: "va-init-group" }, [
+              el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2" }, [
+                el("div", { className: "d-flex align-items-center gap-2 flex-wrap" }, [
+                  el("span", { className: "family-tag " + m.familyClass, textContent: "PARA Area " + (idx + 1) }),
+                  el("strong", { style: "font-size:1.02rem;", textContent: "Initiative: " + m.initiative6 })
+                ]),
+                el("span", { className: "subtle", textContent: projects.length ? projects.length + " initial GPS project(s)" : "Maintained via Wiki register & Superfocus Support Area (0 heavy projects needed)" })
+              ])
+            ]);
+
+            projects.forEach(function (proj) {
+              group.appendChild(
+                el("article", { className: "va-brief-card" }, [
+                  el("div", { className: "d-flex justify-content-between align-items-start gap-2 flex-wrap" }, [
+                    el("div", null, [
+                      el("code", { textContent: proj.team }),
+                      el("strong", { style: "margin-left:0.5rem;", textContent: proj.title })
+                    ]),
+                    el("span", { className: proj.horizonBadge, textContent: proj.horizon })
+                  ]),
+                  buildBriefDL(proj)
+                ])
+              );
+            });
+
+            band3.appendChild(group);
+          });
+          root.appendChild(band3);
+
+          // BAND 4: life-coach Folding & Retirement Manifest
+          var band4 = el("section", { className: "va-band", "aria-label": "Band 4: life-coach Folding and Retirement Manifest" });
+          band4.appendChild(
+            el("div", { className: "va-band-head" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "Band 4 · Coach Retirement Manifest" }),
+                el("h2", { textContent: "life-coach Directory Folding & Supersession Ledger" })
+              ]),
+              el("span", { className: "status status-neutral", id: "va-manifest-count", textContent: MANIFEST_ROWS.length + " paths tracked" })
+            ])
+          );
+
+          var filterBar = el("div", { className: "va-filter-bar" }, [
+            el("div", { className: "d-flex flex-wrap gap-1", role: "group", "aria-label": "Filter manifest category" }, [
+              el("button", { type: "button", className: "proto-quick-btn", "data-va-cat": "all", "aria-pressed": "true", textContent: "All (" + MANIFEST_ROWS.length + ")" }),
+              el("button", { type: "button", className: "proto-quick-btn", "data-va-cat": "formulations", "aria-pressed": "false", textContent: "Formulations" }),
+              el("button", { type: "button", className: "proto-quick-btn", "data-va-cat": "contracts", "aria-pressed": "false", textContent: "Contracts" }),
+              el("button", { type: "button", className: "proto-quick-btn", "data-va-cat": "journals", "aria-pressed": "false", textContent: "Journals" }),
+              el("button", { type: "button", className: "proto-quick-btn", "data-va-cat": "sessions", "aria-pressed": "false", textContent: "Sessions" }),
+              el("button", { type: "button", className: "proto-quick-btn", "data-va-cat": "legacy-wiki", "aria-pressed": "false", textContent: "Legacy Wiki" })
+            ]),
+            el("input", { type: "search", id: "va-manifest-search", className: "form-control form-control-sm", style: "max-width:260px;", placeholder: "Filter source or destination...", "aria-label": "Filter manifest rows" })
+          ]);
+          band4.appendChild(filterBar);
+
+          var tableWrap = el("div", { className: "table-responsive" });
+          var table = el("table", { className: "table table-hover align-middle mb-0" });
+          table.appendChild(
+            el("thead", null, [
+              el("tr", null, [
+                el("th", { scope: "col", textContent: "Legacy Source Path" }),
+                el("th", { scope: "col", textContent: "Target Destination" }),
+                el("th", { scope: "col", textContent: "Disposition" }),
+                el("th", { scope: "col", textContent: "Slice / Ticket" })
+              ])
+            ])
+          );
+          var tbody = el("tbody", { id: "va-manifest-tbody" });
+          table.appendChild(tbody);
+          tableWrap.appendChild(table);
+          band4.appendChild(tableWrap);
+          root.appendChild(band4);
+
+          // Wire Variant A interactions
+          var expandBtn = document.getElementById("va-expand-all");
+          var collapseBtn = document.getElementById("va-collapse-all");
+          if (expandBtn) {
+            expandBtn.addEventListener("click", function () {
+              root.querySelectorAll(".va-mission-details").forEach(function (d) {
+                d.setAttribute("open", "open");
+              });
+            });
+          }
+          if (collapseBtn) {
+            collapseBtn.addEventListener("click", function () {
+              root.querySelectorAll(".va-mission-details").forEach(function (d) {
+                d.removeAttribute("open");
+              });
+            });
+          }
+
+          var activeCat = "all";
+          var searchInput = document.getElementById("va-manifest-search");
+          function refreshManifest() {
+            var q = searchInput ? searchInput.value.trim().toLowerCase() : "";
+            var rows = MANIFEST_ROWS.filter(function (r) {
+              var catOk = activeCat === "all" || r.category === activeCat;
+              var qOk = !q || (r.source + " " + r.target + " " + r.disposition + " " + r.owner).toLowerCase().indexOf(q) !== -1;
+              return catOk && qOk;
+            });
+            clearNode(tbody);
+            rows.forEach(function (r) {
+              tbody.appendChild(
+                el("tr", null, [
+                  el("td", null, [el("code", { textContent: r.source })]),
+                  el("td", null, [el("code", { textContent: r.target })]),
+                  el("td", null, [el("span", { className: r.badgeClass, textContent: r.disposition })]),
+                  el("td", null, [el("code", { textContent: r.owner })])
+                ])
+              );
+            });
+            var countEl = document.getElementById("va-manifest-count");
+            if (countEl) countEl.textContent = rows.length + " of " + MANIFEST_ROWS.length + " paths";
+          }
+
+          root.querySelectorAll("[data-va-cat]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              activeCat = btn.getAttribute("data-va-cat") || "all";
+              root.querySelectorAll("[data-va-cat]").forEach(function (b) {
+                b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+              });
+              refreshManifest();
+            });
+          });
+          if (searchInput) {
+            searchInput.addEventListener("input", refreshManifest);
+          }
+          refreshManifest();
+        }
+
+        // ============================================================
+        // RENDER VARIANT B: MASTER-DETAIL SPLIT WORKBENCH + 3 PILLARS
+        // ============================================================
+        function renderVariantB() {
+          var root = document.getElementById("variant-b");
+          clearNode(root);
+
+          var spokes = MISSIONS.map(function (m) {
+            return {
+              id: m.id,
+              title: m.title,
+              uri: m.spokeUri,
+              familyClass: m.familyClass,
+              subtitle: m.doctrine,
+              guardrails: m.guardrails,
+              sections: m.formulation,
+              linkedInitiative: m.pillar3
+            };
+          });
+          spokes.push({
+            id: "holistic",
+            title: "Holistic Self-Care & ADHD Regulation",
+            uri: CROSS_FORMULATION.uri,
+            familyClass: "fam-cyan",
+            subtitle: CROSS_FORMULATION.summary,
+            guardrails: "Cross-domain nervous-system substrate powering all 6 Missions.",
+            sections: CROSS_FORMULATION.sections,
+            linkedInitiative: "All 3 Consolidated Pillars"
+          });
+
+          var selectedSpokeId = spokes[0].id;
+          var activePillar = "Health, Relationships & Sustainable Operations";
+          var PILLARS = [
+            {
+              name: "Health, Relationships & Sustainable Operations",
+              familyClass: "fam-teal",
+              summary: "Consolidates Financial Autonomy, Relationships & Family, Household & Estate, and Health & Self-Care into one operational stability pillar."
+            },
+            {
+              name: "Mastery, Career & Lifelong Learning",
+              familyClass: "fam-blue",
+              summary: "Consolidates Career Plan A/B/Z (Phase 1, Sep 2029 AI Safety, STR-1 Plan Z), Network+, MSc LEL, and long-horizon Pernah Berangan learning."
+            },
+            {
+              name: "LLM Wiki, Journalling & AI Leverage",
+              familyClass: "fam-violet",
+              summary: "Consolidates the Karpathy LLM Wiki, Zotero research pipeline (ENG-92/93), syafiqkay.com Digital Garden (ENG-61), and Sandcastle/Nightshift hardening."
+            }
+          ];
+
+          // Top 2-column Master-Detail Split
+          var split = el("div", { className: "vb-split" });
+
+          // Left Hub Pane
+          var hubPane = el("section", { className: "vb-hub-pane", "aria-label": "Left Pane: Concise Life Compass Hub" }, [
+            el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2" }, [
+              el("span", { className: "eyebrow", textContent: "Hub Note · " + LIFE_COMPASS.uri }),
+              el("span", { className: "status status-success", textContent: LIFE_COMPASS.status })
+            ]),
+            el("h2", { className: "mt-0 mb-2", style: "font-size:1.25rem;", textContent: "Concise Life Compass Hub (Modular Spoke Architecture)" }),
+            el("blockquote", { className: "va-vision-quote", style: "font-size:0.96rem; margin-bottom:1rem;" }, [
+              el("span", { textContent: "\"" + LIFE_COMPASS.vision + "\"" })
+            ]),
+            el("div", { className: "d-flex flex-wrap gap-2 mb-3" }, [
+              el("span", { className: "status status-info", textContent: "Gate 1: MSc Submitted" }),
+              el("span", { className: "status status-warning", textContent: "Gate 2: £10,000 Savings" }),
+              el("span", { className: "status status-neutral", textContent: "21:30 Stop · 06:30 Yoga · Maughan Sprints" })
+            ]),
+            el("div", { className: "eyebrow mb-2", textContent: "Select a Mission or Cross-Domain Spoke to inspect its standalone Wiki note →" })
+          ]);
+
+          var spokeList = el("div", { role: "group", "aria-label": "Modular Case Formulation Spokes" });
+          spokes.forEach(function (sp) {
+            var btn = el("button", {
+              type: "button",
+              className: "vb-spoke-btn",
+              "data-vb-spoke": sp.id,
+              "aria-pressed": sp.id === selectedSpokeId ? "true" : "false"
+            }, [
+              el("div", null, [
+                el("div", { className: "d-flex align-items-center gap-2 flex-wrap mb-1" }, [
+                  el("span", { className: "family-tag " + sp.familyClass, textContent: sp.id === "holistic" ? "Cross-Domain" : "Mission" }),
+                  el("strong", { textContent: sp.title })
+                ]),
+                el("div", { className: "subtle", style: "font-size:0.82rem;", textContent: sp.uri })
+              ]),
+              el("span", { className: "subtle", textContent: "Inspect →" })
+            ]);
+            spokeList.appendChild(btn);
+          });
+          hubPane.appendChild(spokeList);
+          split.appendChild(hubPane);
+
+          // Right Sticky Inspector Pane
+          var inspector = el("aside", { className: "vb-inspector", id: "vb-inspector", "aria-label": "Right Sticky Inspector: Modular Case Formulation", "aria-live": "polite" });
+          split.appendChild(inspector);
+          root.appendChild(split);
+
+          function renderInspector() {
+            var sp = spokes.find(function (item) {
+              return item.id === selectedSpokeId;
+            }) || spokes[0];
+            clearNode(inspector);
+            inspector.appendChild(
+              el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2" }, [
+                el("span", { className: "family-tag " + sp.familyClass, textContent: "Standalone Spoke Note" }),
+                el("code", { textContent: sp.uri })
+              ])
+            );
+            inspector.appendChild(el("h2", { className: "mt-1 mb-1", style: "font-size:1.25rem;", textContent: sp.title }));
+            inspector.appendChild(el("p", { className: "subtle mb-2", textContent: "Consolidated Pillar: " + sp.linkedInitiative }));
+            inspector.appendChild(el("p", { style: "font-size:0.9rem; margin-bottom:1rem;", textContent: sp.subtitle }));
+
+            var blocks = [
+              { label: "1. Current Baseline", text: sp.sections.baseline },
+              { label: "2. Bottlenecks & Failure Modes", text: sp.sections.bottlenecks },
+              { label: "3. Active Hypotheses & Levers", text: sp.sections.levers },
+              { label: "4. Guardrails", text: sp.sections.guardrails }
+            ];
+            blocks.forEach(function (b) {
+              inspector.appendChild(
+                el("div", { className: "vb-form-block" }, [
+                  el("div", { className: "eyebrow", textContent: b.label }),
+                  el("p", { className: "mb-0 mt-1", style: "font-size:0.88rem;", textContent: b.text })
+                ])
+              );
+            });
+          }
+
+          // Below Split: 3 Consolidated Linear Initiatives
+          var pillarsSection = el("section", { className: "surface", "aria-label": "3 Consolidated Linear Initiatives" });
+          pillarsSection.appendChild(
+            el("div", { className: "va-band-head" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "2026-11-25 Briefing Model · 3 Consolidated Macro Initiatives" }),
+                el("h2", { textContent: "How the 7 Helen Sword GPS Projects Nest Under 3 Initiatives" })
+              ]),
+              el("span", { className: "status status-info", textContent: "3 Pillars -> 7 GPS Projects" })
+            ])
+          );
+
+          var tabsWrap = el("div", { className: "vb-pillar-tabs", role: "tablist", "aria-label": "Select consolidated pillar" });
+          PILLARS.forEach(function (pil) {
+            var count = GPS_PROJECTS.filter(function (p) {
+              return p.initiative3 === pil.name;
+            }).length;
+            tabsWrap.appendChild(
+              el("button", {
+                type: "button",
+                role: "tab",
+                className: "vb-pillar-tab",
+                "data-vb-pillar": pil.name,
+                "aria-selected": pil.name === activePillar ? "true" : "false",
+                textContent: pil.name + " (" + count + ")"
+              })
+            );
+          });
+          pillarsSection.appendChild(tabsWrap);
+
+          var pillarBody = el("div", { id: "vb-pillar-body" });
+          pillarsSection.appendChild(pillarBody);
+          root.appendChild(pillarsSection);
+
+          function renderPillarProjects() {
+            var pil = PILLARS.find(function (x) {
+              return x.name === activePillar;
+            }) || PILLARS[0];
+            clearNode(pillarBody);
+            pillarBody.appendChild(
+              el("div", { className: "va-gate-box mb-3" }, [
+                el("span", { className: "family-tag " + pil.familyClass + " mb-1", textContent: "Consolidated Initiative" }),
+                el("p", { className: "mb-0 mt-1", style: "font-size:0.9rem;", textContent: pil.summary })
+              ])
+            );
+            var matching = GPS_PROJECTS.filter(function (p) {
+              return p.initiative3 === pil.name;
+            });
+            matching.forEach(function (proj) {
+              pillarBody.appendChild(
+                el("article", { className: "va-brief-card" }, [
+                  el("div", { className: "d-flex justify-content-between align-items-start gap-2 flex-wrap" }, [
+                    el("div", null, [
+                      el("code", { textContent: proj.team }),
+                      el("strong", { style: "margin-left:0.5rem;", textContent: proj.title })
+                    ]),
+                    el("span", { className: proj.horizonBadge, textContent: proj.horizon })
+                  ]),
+                  buildBriefDL(proj)
+                ])
+              );
+            });
+          }
+
+          // Bottom 2-column strip: Compact Cockpit Mirror + Interactive life-coach folding checklist
+          var bottomGrid = el("div", { className: "vb-bottom-grid" });
+
+          var mirrorCard = el("section", { className: "surface", "aria-label": "Updated Cockpit Dashboard Mirror" });
+          mirrorCard.appendChild(el("div", { className: "eyebrow", textContent: "Linear Cockpit Dashboard Mirror · a82a76c4" }));
+          mirrorCard.appendChild(el("h3", { className: "mt-1 mb-2", textContent: "Updated Action Radar Summary" }));
+          COCKPIT_RADAR.forEach(function (col) {
+            var list = el("ul", { className: "mb-2", style: "padding-left:1.1rem; font-size:0.84rem;" });
+            col.items.forEach(function (it) {
+              list.appendChild(el("li", { textContent: it }));
+            });
+            mirrorCard.appendChild(
+              el("div", { className: "mb-2" }, [
+                el("strong", { style: "font-size:0.86rem;", textContent: col.title }),
+                list
+              ])
+            );
+          });
+          bottomGrid.appendChild(mirrorCard);
+
+          var checklistCard = el("section", { className: "surface", "aria-label": "life-coach Folding Checklist" });
+          checklistCard.appendChild(el("div", { className: "eyebrow", textContent: "Interactive Folding Audit" }));
+          checklistCard.appendChild(el("h3", { className: "mt-1 mb-2", textContent: "life-coach Folding Checklist" }));
+          checklistCard.appendChild(el("p", { className: "subtle mb-2", textContent: "Verify each file disposition before archiving life-coach." }));
+
+          var checkWrap = el("div", { className: "d-flex flex-column gap-2" });
+          MANIFEST_ROWS.forEach(function (row, idx) {
+            var id = "vb-chk-" + idx;
+            var cb = el("input", { type: "checkbox", className: "form-check-input mt-1", id: id });
+            if (idx < 4) cb.setAttribute("checked", "checked");
+            checkWrap.appendChild(
+              el("label", { className: "d-flex align-items-start gap-2 p-2 rounded border", style: "background: var(--sk-fill); cursor:pointer;", for: id }, [
+                cb,
+                el("div", { style: "font-size:0.83rem;" }, [
+                  el("div", null, [el("code", { textContent: row.source })]),
+                  el("div", { className: "subtle", textContent: "→ " + row.target + " (" + row.owner + ")" })
+                ])
+              ])
+            );
+          });
+          checklistCard.appendChild(checkWrap);
+          bottomGrid.appendChild(checklistCard);
+          root.appendChild(bottomGrid);
+
+          // Bind Variant B interactions
+          root.querySelectorAll("[data-vb-spoke]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              selectedSpokeId = btn.getAttribute("data-vb-spoke") || "career";
+              root.querySelectorAll("[data-vb-spoke]").forEach(function (b) {
+                b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+              });
+              renderInspector();
+            });
+          });
+
+          root.querySelectorAll("[data-vb-pillar]").forEach(function (tab) {
+            tab.addEventListener("click", function () {
+              activePillar = tab.getAttribute("data-vb-pillar") || PILLARS[0].name;
+              root.querySelectorAll("[data-vb-pillar]").forEach(function (t) {
+                t.setAttribute("aria-selected", t === tab ? "true" : "false");
+              });
+              renderPillarProjects();
+            });
+          });
+
+          renderInspector();
+          renderPillarProjects();
+        }
+
+        // ============================================================
+        // RENDER VARIANT C: 4-LAYER MATRIX + SIDE-BY-SIDE MIGRATION DIFF
+        // ============================================================
+        function renderVariantC() {
+          var root = document.getElementById("variant-c");
+          clearNode(root);
+
+          var selectedProjId = "GPS-1";
+
+          // Policy & Radar Ribbon (compact single-row context above matrix)
+          var ribbon = el("div", { className: "proto-notice", style: "border-left-color: var(--sk-family-violet-mark);" }, [
+            el("div", null, [
+              el("div", { className: "eyebrow", textContent: "Variant C Model · 7 PARA Initiatives (6 Missions + Engineering & AI Leverage) · Cockpit Dashboard v2" }),
+              el("div", { style: "font-size:0.9rem;" }, [
+                el("strong", { textContent: "Active Spine: " }),
+                el("span", { textContent: "STR-3..5 Done · STR-6..12 Frontier · ENG-90..101 / ENG-88 / ENG-67 · Phase 3 Gates: MSc Submitted + £10,000 Liquid Savings" })
+              ])
+            ]),
+            el("span", { className: "status status-info", textContent: "Click any Layer 3 Project to open its 5-line Brief Drawer" })
+          ]);
+          root.appendChild(ribbon);
+
+          // Live 5-Line Strategic Thesis Brief Drawer
+          var drawer = el("aside", { className: "vc-drawer", id: "vc-brief-drawer", "aria-label": "Strategic Thesis Brief Drawer", "aria-live": "polite" });
+          root.appendChild(drawer);
+
+          function renderDrawer() {
+            var proj = GPS_PROJECTS.find(function (p) {
+              return p.id === selectedProjId;
+            }) || GPS_PROJECTS[0];
+            clearNode(drawer);
+            drawer.appendChild(
+              el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1" }, [
+                el("div", { className: "d-flex align-items-center gap-2 flex-wrap" }, [
+                  el("span", { className: "eyebrow", textContent: "Strategic Thesis Brief Drawer" }),
+                  el("code", { textContent: proj.team })
+                ]),
+                el("span", { className: proj.horizonBadge, textContent: proj.horizon })
+              ])
+            );
+            drawer.appendChild(el("h2", { className: "mt-1 mb-2", style: "font-size:1.18rem;", textContent: proj.title }));
+            drawer.appendChild(buildBriefDL(proj));
+          }
+
+          // 4-Layer Matrix Table
+          var matrixWrap = el("section", { className: "vc-matrix-wrap", "aria-label": "4-Layer Cockpit Traceability Matrix" });
+          matrixWrap.appendChild(
+            el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "4-Layer Horizontal Alignment Swimlanes" }),
+                el("h2", { className: "m-0", style: "font-size:1.2rem;", textContent: "Wiki Mission & Formulation → 7 Linear Initiatives → 7 GPS Projects → Superfocus Season 1" })
+              ]),
+              el("span", { className: "status status-success", textContent: "7 PARA Areas (ENG isolated into 7th Area)" })
+            ])
+          );
+
+          var matrixRows = [
+            {
+              mission: MISSIONS[0],
+              init7: "1. Career & Craft",
+              familyClass: "fam-blue",
+              projIds: ["GPS-1", "GPS-3", "GPS-4"],
+              sfPointer: "Season 1 Career Goal: Network+ & MSc Phase 1 closeout; fortnightly Maughan Library sprints"
+            },
+            {
+              mission: MISSIONS[1],
+              init7: "2. Financial Autonomy",
+              familyClass: "fam-teal",
+              projIds: ["GPS-2"],
+              sfPointer: "Support Area: Payday 6-step salary sort (45m) & HMRC/legal date checks"
+            },
+            {
+              mission: MISSIONS[2],
+              init7: "3. Relationships & Family",
+              familyClass: "fam-rose",
+              projIds: ["GPS-5"],
+              sfPointer: "Support Area: Sunday 1pm Family Call & partner date nights (protected non-ticketed)"
+            },
+            {
+              mission: MISSIONS[3],
+              init7: "4. Household & Estate",
+              familyClass: "fam-orange",
+              projIds: [],
+              sfPointer: "Support Area: Weekly Household Reset + bicycle maintenance register"
+            },
+            {
+              mission: MISSIONS[4],
+              init7: "5. Health & Self-Care",
+              familyClass: "fam-leaf",
+              projIds: [],
+              sfPointer: "Support Area: 06:30 10m Morning Yoga, 21:30 Evening Hard Stop, GP follow-up, psychoanalysis"
+            },
+            {
+              mission: MISSIONS[5],
+              init7: "6. Growth, MSc & Lifelong Learning",
+              familyClass: "fam-violet",
+              projIds: [],
+              sfPointer: "Season 1 Primary: MSc LEL essay, dissertation brief, weekly reflective journalling, Japanese & Oxford horizons"
+            },
+            {
+              mission: null,
+              customLayer1Title: "Cross-Cutting Engineering & Knowledge Tooling",
+              customLayer1Desc: "wiki:life-os/life-compass.md (Growth + Plane Split ADR) & Holistic ADHD cognitive offload",
+              init7: "7. Engineering & AI Leverage (7th PARA Area)",
+              familyClass: "fam-gold",
+              projIds: ["GPS-6", "GPS-7"],
+              sfPointer: "Read-only boundary: No Sandcastle/Nightshift sprints before ~2026-12-09; Defuse Queue only for ENG blockers"
+            }
+          ];
+
+          var mTable = el("table", { className: "vc-matrix-table" });
+          mTable.appendChild(
+            el("thead", null, [
+              el("tr", null, [
+                el("th", { scope: "col", style: "width:26%;", textContent: "Layer 1 · Wiki Mission & Case Formulation" }),
+                el("th", { scope: "col", style: "width:19%;", textContent: "Layer 2 · 7 Linear Initiatives" }),
+                el("th", { scope: "col", style: "width:32%;", textContent: "Layer 3 · Linear STR & ENG GPS Projects" }),
+                el("th", { scope: "col", style: "width:23%;", textContent: "Layer 4 · Superfocus <=12w Pointer (Read-Only)" })
+              ])
+            ])
+          );
+
+          var mTbody = el("tbody");
+          matrixRows.forEach(function (row) {
+            var layer1Cell = el("td");
+            if (row.mission) {
+              layer1Cell.appendChild(
+                el("div", null, [
+                  el("strong", { textContent: row.mission.title }),
+                  el("div", { className: "subtle", style: "font-size:0.78rem; margin-bottom:0.35rem;", textContent: row.mission.uri || row.mission.spokeUri }),
+                  el("p", { className: "mb-1", style: "font-size:0.82rem;", textContent: "Baseline: " + row.mission.formulation.baseline }),
+                  el("p", { className: "mb-0 subtle", style: "font-size:0.8rem;", textContent: "Guardrail: " + row.mission.formulation.guardrails })
+                ])
+              );
+            } else {
+              layer1Cell.appendChild(
+                el("div", null, [
+                  el("strong", { textContent: row.customLayer1Title }),
+                  el("p", { className: "mb-0 mt-1 subtle", style: "font-size:0.82rem;", textContent: row.customLayer1Desc })
+                ])
+              );
+            }
+
+            var layer2Cell = el("td", null, [
+              el("span", { className: "family-tag " + row.familyClass + " mb-1", textContent: "PARA Area" }),
+              el("div", { style: "font-weight:600;", textContent: row.init7 })
+            ]);
+
+            var layer3Cell = el("td");
+            if (!row.projIds.length) {
+              layer3Cell.appendChild(
+                el("span", { className: "subtle", style: "font-size:0.82rem;", textContent: "Operated via Wiki registers & Superfocus Support Area (zero heavy Linear project needed yet)" })
+              );
+            } else {
+              row.projIds.forEach(function (pid) {
+                var proj = GPS_PROJECTS.find(function (p) {
+                  return p.id === pid;
+                });
+                if (!proj) return;
+                layer3Cell.appendChild(
+                  el("button", {
+                    type: "button",
+                    className: "vc-proj-btn",
+                    "data-vc-proj": proj.id,
+                    "aria-pressed": proj.id === selectedProjId ? "true" : "false"
+                  }, [
+                    el("div", { className: "d-flex justify-content-between align-items-center gap-2 mb-1" }, [
+                      el("code", { textContent: proj.team + " · " + proj.horizon }),
+                      el("span", { className: "subtle", style: "font-size:0.75rem;", textContent: "Inspect brief" })
+                    ]),
+                    el("div", { textContent: proj.title })
+                  ])
+                );
+              });
+            }
+
+            var layer4Cell = el("td", null, [
+              el("div", { className: "subtle", style: "font-size:0.82rem;", textContent: row.sfPointer })
+            ]);
+
+            mTbody.appendChild(el("tr", null, [layer1Cell, layer2Cell, layer3Cell, layer4Cell]));
+          });
+          mTable.appendChild(mTbody);
+          matrixWrap.appendChild(mTable);
+          root.appendChild(matrixWrap);
+
+          // Side-by-Side Diff / Migration Ledger
+          var diffWrap = el("section", { className: "vc-diff-wrap", "aria-label": "Side-by-Side Migration Diff Ledger" });
+          diffWrap.appendChild(
+            el("div", { className: "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", textContent: "Side-by-Side Migration Diff Ledger" }),
+                el("h2", { className: "m-0", style: "font-size:1.2rem;", textContent: "Current / Legacy State vs Proposed Target State" })
+              ]),
+              el("span", { className: "status status-warning", textContent: "Zero context dropped during life-coach retirement" })
+            ])
+          );
+
+          var dTableWrap = el("div", { className: "table-responsive" });
+          var dTable = el("table", { className: "table align-top mb-0" });
+          dTable.appendChild(
+            el("thead", null, [
+              el("tr", null, [
+                el("th", { scope: "col", style: "width:22%;", textContent: "Cockpit Surface" }),
+                el("th", { scope: "col", style: "width:39%;", textContent: "Current / Legacy State" }),
+                el("th", { scope: "col", style: "width:39%;", textContent: "Proposed Target State (STR-6)" })
+              ])
+            ])
+          );
+          var dTbody = el("tbody");
+          DIFF_LEDGER.forEach(function (d) {
+            dTbody.appendChild(
+              el("tr", null, [
+                el("td", null, [el("strong", { textContent: d.surface })]),
+                el("td", { className: "vc-diff-legacy", textContent: d.legacy }),
+                el("td", { className: "vc-diff-target", textContent: d.target })
+              ])
+            );
+          });
+          dTable.appendChild(dTbody);
+          dTableWrap.appendChild(dTable);
+          diffWrap.appendChild(dTableWrap);
+          root.appendChild(diffWrap);
+
+          // Bind Variant C interactions
+          root.querySelectorAll("[data-vc-proj]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              selectedProjId = btn.getAttribute("data-vc-proj") || "GPS-1";
+              root.querySelectorAll("[data-vc-proj]").forEach(function (b) {
+                b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+              });
+              renderDrawer();
+            });
+          });
+
+          renderDrawer();
+        }
+
+        // ============================================================
+        // PROTOTYPE SWITCHER & URL PARAM STATE (?variant=A|B|C)
+        // ============================================================
+        var currentIndex = 0;
+
+        function resolveInitialVariant() {
+          var params = new URLSearchParams(window.location.search);
+          var raw = (params.get("variant") || "A").toUpperCase();
+          var idx = VARIANTS.findIndex(function (v) {
+            return v.key === raw;
+          });
+          return idx === -1 ? 0 : idx;
+        }
+
+        function applyVariant(idx, updateUrl) {
+          currentIndex = ((idx % VARIANTS.length) + VARIANTS.length) % VARIANTS.length;
+          var active = VARIANTS[currentIndex];
+
+          document.getElementById("variant-a").hidden = active.key !== "A";
+          document.getElementById("variant-b").hidden = active.key !== "B";
+          document.getElementById("variant-c").hidden = active.key !== "C";
+
+          document.getElementById("proto-label").textContent = active.label;
+          document.getElementById("proto-variant-summary").textContent = "Active: " + active.summary;
+
+          document.querySelectorAll("[data-set-variant]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-set-variant") === active.key ? "true" : "false");
+          });
+
+          if (updateUrl) {
+            var nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set("variant", active.key);
+            window.history.replaceState(null, "", nextUrl.toString());
+          }
+        }
+
+        renderVariantA();
+        renderVariantB();
+        renderVariantC();
+
+        document.getElementById("proto-prev").addEventListener("click", function () {
+          applyVariant(currentIndex - 1, true);
+        });
+
+        document.getElementById("proto-next").addEventListener("click", function () {
+          applyVariant(currentIndex + 1, true);
+        });
+
+        document.querySelectorAll("[data-set-variant]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var key = btn.getAttribute("data-set-variant");
+            var idx = VARIANTS.findIndex(function (v) {
+              return v.key === key;
+            });
+            if (idx !== -1) applyVariant(idx, true);
+          });
+        });
+
+        document.addEventListener("keydown", function (evt) {
+          var target = evt.target;
+          if (target) {
+            var tag = target.tagName ? target.tagName.toLowerCase() : "";
+            if (
+              tag === "input" ||
+              tag === "textarea" ||
+              tag === "select" ||
+              target.isContentEditable
+            ) {
+              return;
+            }
+          }
+          if (evt.key === "ArrowLeft") {
+            evt.preventDefault();
+            applyVariant(currentIndex - 1, true);
+          } else if (evt.key === "ArrowRight") {
+            evt.preventDefault();
+            applyVariant(currentIndex + 1, true);
+          }
+        });
+
+        applyVariant(resolveInitialVariant(), false);
+      })();
+    </script>
+  </body>
+</html>
