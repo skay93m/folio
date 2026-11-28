@@ -27,6 +27,6 @@
 ## Conventions
 
 - Run Python, lint, and tests through `uv run --frozen`.
-- Keep `skay93m/folio` strictly public (`ADR 0021`); see [CODING_STANDARDS.md](CODING_STANDARDS.md) for opsec, exports, contrast, and TDD rules.
+- Keep `skay93m/folio` strictly public (`ADR 0021`); see [CODING_STANDARDS.md](CODING_STANDARDS.md) for repository invariants and `~/Home/docs/agents/standards.md` for universal engineering and prose rules.
 - Follow British English, zero em dashes, and zero body horizontal dividing lines in documentation and comments.
-- Land code changes via branches and pull requests referencing `skay93m/home#<issue>`.
+- Land code changes via branches and pull requests referencing Linear `ENG-<N>` (`ADR 0023`).
