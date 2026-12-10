@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Single source of truth for folio checks. CI (.github/workflows/ci.yml) calls this script.
+# Playwright Chromium must be installed first: uv run --frozen playwright install chromium
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "==> Lint: ruff check"
+uv run --frozen ruff check src tests
+echo "==> Format: ruff format --check"
+uv run --frozen ruff format --check src tests
+echo "==> Tests: pytest"
+uv run --frozen pytest -q
