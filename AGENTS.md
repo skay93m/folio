@@ -20,6 +20,7 @@
 
 ## Verification commands
 
+- Run `scripts/check` before every push; CI calls the same script (ruff check, ruff format, pytest).
 - Static lint: `uv run --frozen ruff check src tests`
 - Format check: `uv run --frozen ruff format --check src tests`
 - Full test suite: `uv run --frozen pytest -q`
