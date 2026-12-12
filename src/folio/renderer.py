@@ -80,8 +80,11 @@ def _resolve_asset_urls(
 def _legacy_mermaid_scan(page: Any, study_blocks: Any) -> bool:
     """Detect Mermaid on pages that predate the explicit ``include_mermaid`` trigger.
 
-    Only pages outside the Folio contracts (downstream dataclasses without the
-    attribute) reach this path; every Folio contract sets ``include_mermaid``.
+    Pages without the attribute reach this path: downstream dataclasses outside
+    Folio, plus Folio contracts that never carry diagrams (Launchpad, Homepage,
+    Dashboard, SearchIndex, WorkJournal, WorkQueue), for which the scan finds
+    nothing. Contracts that can carry a diagram (Reading, ScaffoldPage and the
+    catalogue pages) set ``include_mermaid`` themselves.
     """
     if any(getattr(block, "kind", "") == "mermaid" for block in study_blocks):
         return True
