@@ -1,5 +1,6 @@
 """Folio: SK Design System Django 6 UI engine."""
 
+from folio.assets import extension_stylesheet_urls
 from folio.bundle import BuildManifest, build_release
 from folio.catalogue import (
     CatalogueEntry,
@@ -20,6 +21,7 @@ from folio.contracts import (
     LaunchpadCard,
     MarginNote,
     MetricCard,
+    PageShell,
     PrintMode,
     ProvenanceEntry,
     QueueCategory,
@@ -71,6 +73,7 @@ __all__ = [
     "MetricCard",
     "ObsidianSyncResult",
     "ObsidianTheme",
+    "PageShell",
     "PatternInventory",
     "PrintMode",
     "ProvenanceEntry",
@@ -98,6 +101,7 @@ __all__ = [
     "build_class_index",
     "build_obsidian_theme",
     "build_release",
+    "extension_stylesheet_urls",
     "render",
     "render_static",
     "scaffold_html",

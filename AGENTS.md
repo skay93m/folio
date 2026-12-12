@@ -5,7 +5,8 @@
 ## Module layout
 
 - `src/folio/__init__.py`: public package API, `__version__`, and alphabetically sorted `__all__` exports.
-- `src/folio/contracts.py`: immutable page pattern dataclasses (`Launchpad`, `Homepage`, `Reading`, `Dashboard`, `SearchIndex`, `WorkJournal`, `WorkQueue`) and construction-time validators.
+- `src/folio/contracts.py`: immutable page pattern dataclasses (`Launchpad`, `Homepage`, `Reading`, `Dashboard`, `SearchIndex`, `WorkJournal`, `WorkQueue`) and construction-time validators, plus `PageShell`, the written interface of every page attribute the renderer reads (with defaults) and the `include_mermaid` trigger.
+- `src/folio/assets.py`: shared extension stylesheet discovery (`extension_stylesheet_urls`), used by the renderer and available to downstream adapters.
 - `src/folio/renderer.py`: dual rendering adapters (`render` for Django/HTMX, `render_static` for standalone HTML) and standalone Django setup.
 - `src/folio/catalogue.py`: six Bootstrap-aligned element groups, seven pattern inventories, CSS class index (`build_class_index`), and template/contract validation (`validate_catalogue`).
 - `src/folio/fixtures.py`: Git-tracked sample fixtures for all seven page patterns.

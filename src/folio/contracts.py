@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, fields
+from typing import Any, Literal
 
 ThemeMode = Literal["light", "dark"]
 PrintMode = Literal["colour", "greyscale", "black-white"]
@@ -13,6 +13,13 @@ SemanticRole = Literal["success", "warning", "error", "info", "neutral"]
 VALID_THEMES: frozenset[str] = frozenset({"light", "dark"})
 VALID_PRINT_MODES: frozenset[str] = frozenset({"colour", "greyscale", "black-white"})
 VALID_SEMANTIC_ROLES: frozenset[str] = frozenset({"success", "warning", "error", "info", "neutral"})
+
+_MERMAID_MARKER_RE = re.compile(
+    r'class\s*=\s*["\'][^"\']*\b(?:mermaid|language-mermaid|sk-mermaid)\b',
+    re.IGNORECASE,
+)
+
+MERMAID_ENTRY_ID = "mermaid-diagram"
 
 _FAUX_SERIF_TAG_RE = re.compile(r"</?(?:em|strong|i|b)\b", re.IGNORECASE)
 
@@ -43,6 +50,11 @@ def forbid_faux_serif_tags(text: str, field_name: str) -> str:
     if match:
         raise ValueError(f"{field_name} must not contain faux-style Serif tag {match.group(0)!r}")
     return text
+
+
+def html_has_mermaid(html: str) -> bool:
+    """Report whether an HTML fragment carries a Mermaid class marker (``mermaid``, ``language-mermaid``, ``sk-mermaid``)."""
+    return isinstance(html, str) and _MERMAID_MARKER_RE.search(html) is not None
 
 
 def validate_theme(theme: str) -> ThemeMode:
@@ -135,6 +147,61 @@ class Dialog:
         require_html_id(self.id)
         require_sentence_case(self.title, "Dialog.title")
         require_non_empty(self.template_name, "Dialog.template_name")
+
+
+@dataclass(frozen=True, slots=True)
+class PageShell:
+    """Every page attribute the renderer reads, with one documented default each.
+
+    Page contracts declare only the fields they need. ``PageShell.of(page)``
+    resolves the full shell by reading each field from the page and falling
+    back to the default declared here, so the renderer and downstream page
+    types (which may be plain dataclasses outside Folio) share one written
+    interface instead of scattered ``getattr`` defaults. A contract changes a
+    default for its own pages by declaring the field itself. ``partial_template``
+    has no default because every page must name its pattern partial.
+
+    ``include_mermaid`` is the explicit Mermaid trigger: a page whose content
+    can contain a Mermaid diagram reports ``True`` and the renderer then loads
+    the Mermaid runtime. Callers may still force the decision per render with
+    ``extra_context={"has_mermaid": ...}``.
+    """
+
+    partial_template: str
+    title: str = "SK Design System"
+    lang: str = "en-GB"
+    meta_description: str = ""
+    canonical_url: str = ""
+    author_meta: str = ""
+    citation_date: str = ""
+    include_scripts: bool = True
+    theme: ThemeMode = "light"
+    print_mode: PrintMode = "colour"
+    body_classes: str = ""
+    show_theme_toggle: bool = True
+    show_print_selector: bool = False
+    header_actions: tuple[HeaderAction, ...] = ()
+    home_href: str = "?page=launchpad"
+    home_aria_label: str = "SK launchpad"
+    socials: tuple[SocialLink, ...] = ()
+    socials_aria_label: str = "Social and academic profiles"
+    footer_copyright: str = ""
+    footer_note: str = ""
+    footer_source_url: str = ""
+    footer_source_label: str = "open source"
+    is_stage1_shell: bool = False
+    include_mermaid: bool = False
+    data_json: Any = None
+    study_markdown: str = ""
+
+    @classmethod
+    def of(cls, page: Any) -> PageShell:
+        """Resolve the shell of ``page``; a missing ``partial_template`` raises AttributeError."""
+        values: dict[str, Any] = {"partial_template": page.partial_template}
+        for field in fields(cls):
+            if field.name != "partial_template":
+                values[field.name] = getattr(page, field.name, field.default)
+        return cls(**values)
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,6 +440,17 @@ class Reading:
     @property
     def is_stage1_shell(self) -> bool:
         return self.standalone_header
+
+    @property
+    def include_mermaid(self) -> bool:
+        """True when the HTML body or a fenced study block holds a Mermaid diagram."""
+        if html_has_mermaid(self.body_html):
+            return True
+        if not self.study_markdown:
+            return False
+        from folio.study import parse_study_markup
+
+        return any(block.kind == "mermaid" for block in parse_study_markup(self.study_markdown))
 
     def __post_init__(self) -> None:
         require_non_empty(self.lang, "Reading.lang")

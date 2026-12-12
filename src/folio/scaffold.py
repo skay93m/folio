@@ -12,6 +12,7 @@ from typing import Any
 from folio.contracts import (
     PrintMode,
     ThemeMode,
+    html_has_mermaid,
     require_non_empty,
     validate_print_mode,
     validate_theme,
@@ -74,6 +75,13 @@ class ScaffoldPage:
             if norm in seen_keys:
                 raise ValueError(f"Duplicate variant key: {variant.key!r}")
             seen_keys.add(norm)
+
+    @property
+    def include_mermaid(self) -> bool:
+        """True when the body or any variant holds a Mermaid diagram."""
+        if self.variants:
+            return any(html_has_mermaid(v.body_html) for v in self.variants)
+        return html_has_mermaid(self.body_html)
 
     @property
     def wrap_page_shell(self) -> bool:
