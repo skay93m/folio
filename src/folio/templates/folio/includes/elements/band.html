@@ -1,0 +1,9 @@
+<section class="sk-band" aria-labelledby="{{ band.id }}">
+  <div class="sk-band-label">
+    {% include "folio/includes/elements/eyebrow.html" with eyebrow=band %}
+    <h2 id="{{ band.id }}">{{ band.heading }}</h2>
+  </div>
+  <div class="sk-band-body">
+    {% for paragraph in band.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+  </div>
+</section>

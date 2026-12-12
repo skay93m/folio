@@ -488,12 +488,21 @@ def _check_sk_tokens_and_fonts(page: Any, url: str) -> list[str]:
 
     serif_font = page.evaluate(
         """() => {
-            const el = document.querySelector('.article p, .sk-section-block p');
+            const el = document.querySelector('.article p');
             return el ? getComputedStyle(el).fontFamily : '';
         }"""
     )
     if serif_font and "IBM Plex Serif" not in serif_font:
         errors.append(f"{url}: expected IBM Plex Serif on reading prose, got {serif_font}")
+
+    sans_body = page.evaluate(
+        """() => {
+            const el = document.querySelector('.sk-band-body p, .sk-index-caption');
+            return el ? getComputedStyle(el).fontFamily : '';
+        }"""
+    )
+    if sans_body and "IBM Plex Sans" not in sans_body:
+        errors.append(f"{url}: expected IBM Plex Sans on band prose, got {sans_body}")
 
     mono_font = page.evaluate(
         """() => {

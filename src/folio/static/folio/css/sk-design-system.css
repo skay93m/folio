@@ -743,9 +743,10 @@ p {
 
 .sk-footer-inner {
   width: 100%;
-  max-width: 760px;
+  max-width: calc(var(--sk-container, 960px) + 2.5rem);
+  box-sizing: border-box;
   margin: 0 auto;
-  padding: 0 2rem;
+  padding: 0 1.25rem;
 }
 
 .sk-footer-copy {
@@ -809,7 +810,7 @@ p {
   border-color: var(--sk-muted);
 }
 
-/* 2. Homepage (Stage 1 760px Single-Column Editorial Canvas) */
+/* 2. Homepage (Stage 1 hairline bands on a 960px container; see the redesign layer below) */
 body.sk-gwern-folio {
   background: var(--sk-paper);
   display: flex;
@@ -820,16 +821,10 @@ body.sk-gwern-folio {
 
 body.sk-spatial-canvas .site-header {
   width: 100%;
-  max-width: 760px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 2.25rem 2rem 2.5rem;
-}
-
-body.sk-spatial-canvas.sk-view-reading .site-header {
-  max-width: 1120px;
 }
 
 .sk-header-actions {
@@ -857,12 +852,13 @@ body.sk-spatial-canvas.sk-view-reading .site-header {
 
 .sk-spatial-shell {
   width: 100%;
-  max-width: 760px;
+  max-width: calc(var(--sk-container, 960px) + 2.5rem);
+  box-sizing: border-box;
   margin: 0 auto;
-  padding: 0.75rem 2rem 2rem;
+  padding: 0 1.25rem 2rem;
 }
 
-.sk-gwern-main a {
+.sk-gwern-main p a {
   color: var(--sk-link);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -926,41 +922,50 @@ body.sk-spatial-canvas.sk-view-reading .site-header {
 /* 3. Reading */
 .reading-layout {
   width: 100%;
-  max-width: 1350px;
+  max-width: calc(640px + 4rem);
+  box-sizing: border-box;
   margin: 1.5rem auto;
   padding: 0.75rem 2rem 4.5rem;
   display: grid;
-  grid-template-columns: 165px minmax(0, 650px) 190px;
-  gap: 2.75rem;
+  grid-template-columns: minmax(0, 640px);
+  gap: 1.75rem;
   justify-content: center;
 }
 
 .reading-toc {
-  position: sticky;
-  top: 2rem;
-  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.25rem;
   font-size: 0.85rem;
-  padding-top: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.reading-toc > .eyebrow {
+  flex: 1 0 100%;
 }
 
 .reading-toc a {
-  display: block;
-  margin: 0.9rem 0;
+  display: inline-block;
+  margin: 0;
   color: var(--sk-muted);
   text-decoration: none;
 }
 
 .reading-toc a.active {
-  border-left: 3px solid var(--sk-coral);
-  padding-left: 0.75rem;
   color: var(--sk-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--sk-coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .reading-toc .sk-back-link {
   color: var(--sk-link);
   text-decoration: underline;
   text-underline-offset: 4px;
-  margin: 0 0 1.25rem 0;
+  flex: 1 0 100%;
   font-weight: 500;
 }
 
@@ -1088,6 +1093,7 @@ figcaption {
 }
 
 .reading-margin {
+  display: none;
   font-size: 0.85rem;
   color: var(--sk-muted);
   padding-top: 14rem;
@@ -1100,7 +1106,10 @@ figcaption {
 }
 
 .article .article-footnote {
-  display: none;
+  display: block;
+  font-size: 0.85rem;
+  border-left: 2px solid var(--sk-border);
+  padding-left: 1rem;
 }
 
 .reading-progress {
@@ -1976,29 +1985,9 @@ figcaption {
 }
 
 /* Responsive Breakpoints */
-@media (min-width: 1500px) {
-  .reading-layout {
-    grid-template-columns: 170px minmax(0, 660px) 210px;
-    gap: 3.75rem;
-  }
-}
-
 @media (max-width: 1100px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
-  }
-  .reading-layout {
-    grid-template-columns: 145px minmax(0, 650px);
-    gap: 2rem;
-  }
-  .reading-margin {
-    display: none;
-  }
-  .article .article-footnote {
-    display: block;
-    font-size: 0.85rem;
-    border-left: 2px solid var(--sk-border);
-    padding-left: 1rem;
   }
   .work-layout {
     grid-template-columns: 300px minmax(0, 1fr);
@@ -2093,14 +2082,6 @@ figcaption {
     padding: 0.75rem 1.25rem 4rem;
     margin-top: 0;
   }
-  .reading-toc {
-    position: static;
-    margin-bottom: 1.75rem;
-  }
-  .reading-toc a {
-    display: inline-block;
-    margin: 0.6rem 0.9rem 0 0;
-  }
   .work-layout {
     display: flex;
     flex-direction: column;
@@ -2144,6 +2125,358 @@ figcaption {
   }
   .token-flow div {
     margin-bottom: 0.65rem;
+  }
+}
+
+/* Redesign layer (ADR 0020 amendment): type roles, hairline bands, 960px public container.
+ * Sans is the body and UI face; Serif sets display headings, note titles and Reading prose;
+ * Mono sets small eyebrows and metadata. Layout rules are screen-only so print output stays as it was. */
+:root {
+  --sk-measure: 640px;
+  --sk-container: 960px;
+  --sk-label-column: 280px;
+  --sk-hairline: 1px solid var(--sk-border);
+}
+
+.sk-eyebrow {
+  margin: 0 0 0.5rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--sk-muted);
+}
+
+.sk-eyebrow-number {
+  margin-right: 0.6rem;
+  color: var(--sk-ink);
+}
+
+.sk-display {
+  font-family: "IBM Plex Serif", serif;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  color: var(--sk-ink);
+}
+
+.sk-lede {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--sk-ink);
+}
+
+/* Band: hairline-divided section with a numbered eyebrow */
+.sk-band {
+  padding: 2.25rem 0 2.5rem;
+  border-top: var(--sk-hairline);
+  scroll-margin-top: 4.5rem;
+}
+
+.sk-band:first-child {
+  border-top: 0;
+}
+
+.sk-band-label h1,
+.sk-band-label h2 {
+  margin: 0;
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.sk-band-label h1 {
+  font-size: 1.875rem;
+}
+
+.sk-band-body {
+  margin-top: 1.25rem;
+  min-width: 0;
+}
+
+.sk-band-body p,
+.sk-band-body .sk-index-list,
+.sk-band-body .sk-steps,
+.sk-band-body .sk-link-cards {
+  max-width: var(--sk-measure);
+}
+
+.sk-band-body p {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+  margin: 0 0 1rem;
+}
+
+.sk-band-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Index row: linked title over a one-line caption */
+.sk-index-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-index-list > li {
+  border-top: var(--sk-hairline);
+}
+
+.sk-index-list > li:first-child {
+  border-top: 0;
+}
+
+.sk-index-row {
+  display: block;
+  padding: 0.85rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-index-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+}
+
+.sk-index-title {
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.125rem;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.4;
+  color: var(--sk-link);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+}
+
+.sk-index-row:hover .sk-index-title,
+.sk-index-row:focus-visible .sk-index-title {
+  text-decoration-color: currentColor;
+}
+
+.sk-index-meta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8rem;
+  color: var(--sk-muted);
+}
+
+.sk-index-caption {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sk-muted);
+}
+
+/* Step list: numbered, bold lead, arrow link */
+.sk-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sk-step;
+}
+
+.sk-step {
+  position: relative;
+  padding: 0.7rem 0 0.7rem 2.5rem;
+  border-top: var(--sk-hairline);
+  counter-increment: sk-step;
+  line-height: 1.6;
+}
+
+.sk-step:first-child {
+  border-top: 0;
+}
+
+.sk-step::before {
+  content: counter(sk-step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.8rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8rem;
+  color: var(--sk-muted);
+}
+
+.sk-step-lead {
+  font-weight: 600;
+  color: var(--sk-ink);
+}
+
+.sk-step-text {
+  color: var(--sk-ink);
+}
+
+.sk-step-link {
+  white-space: nowrap;
+  color: var(--sk-link);
+  text-underline-offset: 4px;
+}
+
+/* Typed link card: Note or Essay label over title and caption */
+.sk-link-cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-link-card {
+  display: block;
+  padding: 1rem 1.15rem;
+  border: var(--sk-hairline);
+  border-radius: 6px;
+  background: var(--sk-surface);
+  color: var(--sk-ink);
+  text-decoration: none;
+}
+
+.sk-link-card:hover {
+  border-color: var(--sk-muted);
+}
+
+.sk-link-card-kind {
+  display: block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8rem;
+  color: var(--sk-muted);
+}
+
+.sk-link-card-title {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.125rem;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.4;
+  color: var(--sk-link);
+}
+
+.sk-link-card-caption {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sk-muted);
+}
+
+/* Public header: wordmark, Notes, Source, theme toggle; sticky, no search or imagery */
+.site-header.sk-public-header {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  max-width: none;
+  padding: 0.75rem 1.25rem;
+  background: var(--sk-paper);
+  border-bottom: var(--sk-hairline);
+}
+
+.sk-public-header .sk-logo {
+  color: var(--sk-ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.sk-wordmark {
+  margin-left: 0.5rem;
+  color: var(--sk-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sk-public-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: 0.9375rem;
+}
+
+.sk-public-nav a {
+  color: var(--sk-ink);
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.sk-public-nav a:hover {
+  text-decoration: underline;
+}
+
+.sk-theme-toggle {
+  min-height: 32px;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--sk-control-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sk-ink);
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.875rem;
+}
+
+.sk-theme-toggle:hover {
+  background: var(--sk-fill);
+}
+
+body.sk-gwern-folio .sk-site-footer {
+  margin-top: auto;
+  border-top: var(--sk-hairline);
+  padding: 1.75rem 0 2.25rem;
+  text-align: left;
+}
+
+.sk-footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin-top: 0.75rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8rem;
+}
+
+.sk-footer-socials a {
+  color: var(--sk-muted);
+  text-underline-offset: 4px;
+}
+
+@media screen {
+  .article h1 {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 2rem;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .sk-spatial-shell,
+  .sk-footer-inner {
+    max-width: calc(var(--sk-container) + 4rem);
+    padding-inline: 2rem;
+  }
+  .site-header.sk-public-header {
+    padding-inline: max(2rem, calc((100% - var(--sk-container)) / 2));
+  }
+  .sk-band {
+    display: grid;
+    grid-template-columns: var(--sk-label-column) minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+  .sk-band-body {
+    margin-top: 0;
+  }
+  .sk-band-label h1 {
+    font-size: 2.25rem;
   }
 }
 

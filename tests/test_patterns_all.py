@@ -255,10 +255,11 @@ def test_homepage_long_form_links_replace_fallback_prose():
     page = get_pattern_page("homepage")
     note = HomepageNoteItem("essay", "A longer essay", "23 November 2026", "Essay summary.", "/essay/")
     html = folio.render_static(replace(page, long_form_notes=(note,)))
-    assert '<a href="/essay/">A longer essay</a>' in html
+    assert 'href="/essay/"' in html
+    assert '<span class="sk-link-card-title">A longer essay</span>' in html
     assert "Essay summary." in html
     assert page.long_form_paragraphs[0] not in html
-    assert page.long_form_paragraphs[0] in folio.render_static(page)
+    assert page.long_form_paragraphs[0] in folio.render_static(replace(page, long_form_notes=()))
 
 
 def test_public_sources_use_generic_consumer_names():
@@ -475,7 +476,9 @@ def test_all_seven_fixtures_render_through_gallery_view():
     assert "sk-spatial-shell" in homepage_html
     assert "sk-gwern-folio" in homepage_html
     assert "sk-site-footer" in homepage_html
-    assert "sk-header-socials" in homepage_html
+    assert "sk-public-nav" in homepage_html
+    assert "sk-footer-socials" in homepage_html
+    assert "sk-header-socials" not in homepage_html
 
 
 def test_reading_footnotes_always_render_unique_non_empty_ids():

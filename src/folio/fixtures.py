@@ -26,6 +26,7 @@ from folio.contracts import (
     SearchIndex,
     SearchRecord,
     SocialLink,
+    StepItem,
     ThemeMode,
     TrendSeries,
     WorkJournal,
@@ -107,6 +108,31 @@ def build_homepage(
         long_form_heading="Long-form notes",
         long_form_paragraphs=(
             "Longer essays mature progressively from rough seedlings to revised editions, recording provenance and open questions alongside the main text.",
+        ),
+        long_form_notes=(
+            HomepageNoteItem(
+                slug="seedlings-to-editions",
+                title="From seedling to revised edition",
+                date="14 November 2026",
+                summary="How a long essay records provenance and open questions as it matures.",
+                href=hrefs.get("reading", "?page=reading"),
+                kind="Essay",
+            ),
+            HomepageNoteItem(
+                slug="plain-text-notebooks",
+                title="Plain-text notebooks that outlast their tools",
+                date="2 November 2026",
+                summary="Why durable formats make the slow work of thinking easier to keep.",
+                href=hrefs.get("reading", "?page=reading"),
+                kind="Note",
+            ),
+        ),
+        now_steps=(
+            StepItem(
+                "Read the catalogue.", "Every element renders from one template.", "/catalogue/", "Open catalogue"
+            ),
+            StepItem("Fill a contract.", "Prototype with typed data, never HTML or CSS."),
+            StepItem("Verify the page.", "Run the static and browser checks before sharing."),
         ),
         socials=(
             SocialLink("Email", "mailto:hello@example.com", "email", "Email"),

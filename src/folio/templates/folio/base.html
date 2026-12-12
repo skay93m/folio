@@ -1,8 +1,24 @@
 <!doctype html>
-<html lang="{{ lang|default:'en-GB' }}" data-bs-theme="{{ theme|default:'light' }}" data-print-mode="{{ print_mode|default:'colour' }}">
+<html lang="{{ lang|default:'en-GB' }}" data-bs-theme="{{ theme|default:'light' }}" data-print-mode="{{ print_mode|default:'colour' }}"{% if follow_system_theme %} data-theme-source="system"{% endif %}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    {% if follow_system_theme and include_scripts %}
+      <script>
+        (function () {
+          try {
+            var root = document.documentElement;
+            if (/[?&]theme=(light|dark)\b/.test(window.location.search)) return;
+            var stored = window.localStorage.getItem("folio-theme");
+            if (stored === "light" || stored === "dark") {
+              root.setAttribute("data-bs-theme", stored);
+            } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+              root.setAttribute("data-bs-theme", "dark");
+            }
+          } catch (err) {}
+        })();
+      </script>
+    {% endif %}
     <title>{{ page_title }}</title>
     {% if meta_description %}<meta name="description" content="{{ meta_description }}" />{% endif %}
     {% if author == "agent" %}<meta name="folio-author" content="agent" />{% endif %}

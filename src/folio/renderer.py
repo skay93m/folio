@@ -125,6 +125,9 @@ def _build_context(
         "footer_source_label": shell.footer_source_label,
         "is_stage1_shell": shell.is_stage1_shell,
         "author": shell.author,
+        "follow_system_theme": shell.follow_system_theme,
+        "wordmark": shell.wordmark,
+        "notes_href": shell.notes_href,
     }
     if shell.data_json is not None:
         context["page_json_data"] = page.data_json

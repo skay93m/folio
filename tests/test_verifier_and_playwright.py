@@ -209,7 +209,8 @@ def test_playwright_scriptless_markdown_consumer(page: Page):
         long_form_notes=(HomepageNoteItem("essay", "A longer essay", "23 November 2026", "Summary.", "/essay/"),),
     )
     page.set_content(render_static(homepage))
-    assert page.locator('.sk-section-list a[href="/essay/"]').inner_text() == "A longer essay"
+    assert page.locator('.sk-link-card[href="/essay/"] .sk-link-card-title').inner_text() == "A longer essay"
+    assert page.locator('.sk-link-card[href="/essay/"] .sk-link-card-kind').inner_text() == "Note"
     assert page.locator("script").count() == 0
 
 
@@ -513,9 +514,11 @@ def test_playwright_all_seven_patterns_interactions_and_print(page: Page, live_s
     page.goto(f"{live_server.url}/?page=homepage")
     assert page.locator(".prototype-controls").count() == 0
     assert page.evaluate("() => getComputedStyle(document.querySelector('.sk-site-footer')).position") == "static"
-    assert "IBM Plex Serif" in page.evaluate(
-        "() => getComputedStyle(document.querySelector('.sk-section-block p')).fontFamily"
+    assert "IBM Plex Sans" in page.evaluate(
+        "() => getComputedStyle(document.querySelector('.sk-band-body p')).fontFamily"
     )
+    assert "IBM Plex Serif" in page.evaluate("() => getComputedStyle(document.querySelector('h2')).fontFamily")
+    assert "IBM Plex Mono" in page.evaluate("() => getComputedStyle(document.querySelector('.sk-eyebrow')).fontFamily")
 
     # 3. Reading pattern + print modes
     page.goto(f"{live_server.url}/?page=reading")
@@ -608,8 +611,8 @@ def test_playwright_homepage_d1_dark_theme_and_search_initial_filter(page: Page,
             return {
                 body: ratio(getComputedStyle(document.body).color, bg),
                 heading: ratio(getComputedStyle(document.querySelector('h2')).color, bg),
-                muted: ratio(getComputedStyle(document.querySelector('.sk-meta-line')).color, bg),
-                link: ratio(getComputedStyle(document.querySelector('.sk-section-list a')).color, bg),
+                muted: ratio(getComputedStyle(document.querySelector('.sk-eyebrow')).color, bg),
+                link: ratio(getComputedStyle(document.querySelector('.sk-index-title')).color, bg),
             };
         }"""
     )

@@ -1,6 +1,6 @@
-<header class="site-header">
+<header class="site-header{% if is_stage1_shell %} sk-public-header{% endif %}">
   <div class="d-flex align-items-center gap-3">
-    <a class="sk-logo" href="{{ home_href }}" aria-label="{{ home_aria_label }}">sk<span></span></a>
+    <a class="sk-logo" href="{{ home_href }}" aria-label="{{ home_aria_label }}">sk<span></span></a>{% if is_stage1_shell and wordmark %}<a class="sk-wordmark" href="{{ home_href }}" tabindex="-1" aria-hidden="true">{{ wordmark }}</a>{% endif %}
     {% if gallery_nav %}
       <nav class="d-flex align-items-center gap-2 flex-wrap" aria-label="Gallery navigation">
         <a class="btn btn-sm btn-outline-secondary" href="{{ gallery_nav.catalogue_href }}">Catalogue</a>
@@ -16,17 +16,11 @@
     {% endif %}
   </div>
   {% if is_stage1_shell %}
-    <div class="sk-header-actions">
-      {% if socials %}
-        <nav class="sk-header-socials" aria-label="{{ socials_aria_label }}">
-          {% for social in socials %}
-            <a href="{{ social.href }}" aria-label="{{ social.aria_label }}"{% if social.external %} target="_blank" rel="noopener noreferrer"{% endif %}>
-              {% include "folio/includes/social_icon.html" with icon=social.icon %}
-            </a>
-          {% endfor %}
-        </nav>
-      {% endif %}
-    </div>
+    <nav class="sk-public-nav" aria-label="Site">
+      {% if notes_href %}<a href="{{ notes_href }}">Notes</a>{% endif %}
+      {% if footer_source_url %}<a href="{{ footer_source_url }}" target="_blank" rel="noopener noreferrer">Source</a>{% endif %}
+      {% if show_theme_toggle %}<button type="button" class="sk-theme-toggle" id="theme-toggle">Dark theme</button>{% endif %}
+    </nav>
   {% elif show_theme_toggle or header_actions %}
     <div class="sk-header-actions d-flex align-items-center gap-2 flex-wrap">
       {% for action in header_actions %}

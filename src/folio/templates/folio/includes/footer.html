@@ -12,5 +12,12 @@
         {% endif %}
       </p>
     {% endif %}
+    {% if socials %}
+      <nav class="sk-footer-socials" aria-label="{{ socials_aria_label }}">
+        {% for social in socials %}
+          <a href="{{ social.href }}" aria-label="{{ social.aria_label }}"{% if social.external %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ social.label }}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
   </div>
 </footer>

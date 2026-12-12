@@ -1,0 +1,11 @@
+<ul class="sk-link-cards">
+  {% for card in cards %}
+    <li>
+      <a class="sk-link-card" href="{{ card.href }}">
+        <span class="sk-link-card-kind">{{ card.kind }}</span>
+        <span class="sk-link-card-title">{{ card.title }}</span>
+        <span class="sk-link-card-caption">{{ card.caption }}</span>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

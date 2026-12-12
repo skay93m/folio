@@ -847,11 +847,11 @@ _LAYOUT_PRIMITIVES: dict[str, dict[str, str]] = {
         "pattern": "launchpad",
     },
     "sk-spatial-shell": {
-        "role": "Centred 760px single-column Stage 1 editorial canvas",
+        "role": "Centred 960px Stage 1 editorial container holding hairline bands",
         "pattern": "homepage",
     },
     "reading-layout": {
-        "role": "Three-column reading grid (TOC, 650px prose, marginalia)",
+        "role": "Single 640px reading column (contents, prose, footnotes)",
         "pattern": "reading",
     },
     "dashboard-grid": {

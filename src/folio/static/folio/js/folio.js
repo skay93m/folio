@@ -69,6 +69,9 @@
   if (requestedTheme === "light" || requestedTheme === "dark") {
     root.dataset.bsTheme = requestedTheme;
   }
+  // Pages that follow the visitor's theme store the explicit toggle choice; fixed-theme pages (gallery,
+  // prototypes) keep the ?theme= query string instead.
+  var followsSystemTheme = root.dataset.themeSource === "system";
   if (!root.dataset.printMode) {
     root.dataset.printMode = "colour";
   }
@@ -97,10 +100,18 @@
       var nextTheme = root.dataset.bsTheme === "dark" ? "light" : "dark";
       root.dataset.bsTheme = nextTheme;
       syncThemeButton();
-      var nextUrl = new URL(window.location.href);
-      if (nextUrl.searchParams.has("theme") || nextUrl.searchParams.has("page")) {
-        nextUrl.searchParams.set("theme", nextTheme);
-        window.history.replaceState(null, "", nextUrl.toString());
+      if (followsSystemTheme) {
+        try {
+          window.localStorage.setItem("folio-theme", nextTheme);
+        } catch (err) {
+          // Storage can be blocked; the toggle still applies for this visit.
+        }
+      } else {
+        var nextUrl = new URL(window.location.href);
+        if (nextUrl.searchParams.has("theme") || nextUrl.searchParams.has("page")) {
+          nextUrl.searchParams.set("theme", nextTheme);
+          window.history.replaceState(null, "", nextUrl.toString());
+        }
       }
       if (typeof window.folioDrawTrend === "function") {
         window.folioDrawTrend();

@@ -220,6 +220,16 @@ class PageShell:
     example ``("kakeibo",)``); the default is none. ``author`` records who
     wrote the page, ``owner`` or ``agent``; the verifier holds ``agent`` pages
     to the typed-contract rule and rejects raw ``body_html`` in them.
+
+    ``wordmark`` and ``notes_href`` feed the public header (stage 1 shell): the
+    wordmark text beside the logo mark, and the Notes link, shown when set.
+
+    ``follow_system_theme`` opts a page into the public-site theme behaviour: a
+    short inline script sets the theme before first paint from the visitor's
+    stored choice, else ``prefers-color-scheme``, else the page's own ``theme``,
+    and the toggle then stores the explicit choice in ``localStorage``. Pages
+    that leave it off (the gallery, prototypes) keep a fixed theme and the
+    ``?theme=`` query string, which the verifier relies on.
     """
 
     partial_template: str
@@ -248,6 +258,9 @@ class PageShell:
     include_mermaid: bool = False
     extensions: tuple[str, ...] = ()
     author: Author = "owner"
+    follow_system_theme: bool = False
+    wordmark: str = ""
+    notes_href: str = ""
     data_json: Any = None
     study_markdown: str = ""
 
@@ -309,6 +322,105 @@ class Launchpad:
             raise ValueError("Launchpad header action references an unknown dialog")
 
 
+ContentKind = Literal["Note", "Essay"]
+VALID_CONTENT_KINDS: frozenset[str] = frozenset({"Note", "Essay"})
+CAPTION_MAX_LENGTH = 200
+
+
+def require_one_line(value: str, field_name: str, *, max_length: int = CAPTION_MAX_LENGTH) -> str:
+    """Require a non-empty single-line string of bounded length, as index captions are."""
+    require_non_empty(value, field_name)
+    if "\n" in value or "\r" in value:
+        raise ValueError(f"{field_name} must be a single line")
+    if len(value) > max_length:
+        raise ValueError(f"{field_name} must be at most {max_length} characters, got {len(value)}")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class Eyebrow:
+    """Small mono label, optionally numbered, that sits above a heading."""
+
+    label: str
+    number: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.label, "Eyebrow.label")
+        if self.number and not re.fullmatch(r"\d{1,2}", self.number):
+            raise ValueError(f"Eyebrow.number must be one or two digits, got {self.number!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class IndexRow:
+    """Index row: a linked title over a one-line caption, with optional mono metadata."""
+
+    title: str
+    caption: str
+    href: str
+    meta: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.title, "IndexRow.title")
+        require_one_line(self.caption, "IndexRow.caption")
+        require_non_empty(self.href, "IndexRow.href")
+        forbid_faux_serif_tags(self.caption, "IndexRow.caption")
+
+
+@dataclass(frozen=True, slots=True)
+class StepItem:
+    """Step in a numbered list: a bold lead, its text and an optional arrow link."""
+
+    lead: str
+    text: str
+    href: str = ""
+    link_label: str = "Open"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.lead, "StepItem.lead")
+        require_non_empty(self.text, "StepItem.text")
+        if self.href:
+            require_non_empty(self.link_label, "StepItem.link_label")
+
+
+@dataclass(frozen=True, slots=True)
+class LinkCard:
+    """Typed link card: a Note or Essay label over a title and caption."""
+
+    kind: ContentKind
+    title: str
+    caption: str
+    href: str
+
+    def __post_init__(self) -> None:
+        if self.kind not in VALID_CONTENT_KINDS:
+            raise ValueError(f"LinkCard.kind must be one of {sorted(VALID_CONTENT_KINDS)}, got {self.kind!r}")
+        require_non_empty(self.title, "LinkCard.title")
+        require_one_line(self.caption, "LinkCard.caption")
+        require_non_empty(self.href, "LinkCard.href")
+
+
+@dataclass(frozen=True, slots=True)
+class Band:
+    """Hairline-divided band: numbered mono eyebrow and heading beside running text."""
+
+    id: str
+    number: str
+    label: str
+    heading: str
+    paragraphs: tuple[str, ...] = ()
+
+    @property
+    def eyebrow(self) -> Eyebrow:
+        return Eyebrow(label=self.label, number=self.number)
+
+    def __post_init__(self) -> None:
+        require_html_id(self.id)
+        require_sentence_case(self.heading, "Band.heading")
+        Eyebrow(label=self.label, number=self.number)
+        for idx, para in enumerate(self.paragraphs):
+            forbid_faux_serif_tags(para, f"Band.paragraphs[{idx}]")
+
+
 @dataclass(frozen=True, slots=True)
 class HomepageNoteItem:
     """Note link listed on a single-column editorial Homepage."""
@@ -318,9 +430,22 @@ class HomepageNoteItem:
     date: str
     summary: str
     href: str
+    kind: ContentKind = "Note"
+
+    @property
+    def caption(self) -> str:
+        """Caption read by the index row and link card elements."""
+        return self.summary
+
+    @property
+    def meta(self) -> str:
+        """Mono metadata read by the index row element."""
+        return self.date
 
     def __post_init__(self) -> None:
         require_non_empty(self.slug, "HomepageNoteItem.slug")
+        if self.kind not in VALID_CONTENT_KINDS:
+            raise ValueError(f"HomepageNoteItem.kind must be one of {sorted(VALID_CONTENT_KINDS)}, got {self.kind!r}")
         require_sentence_case(self.title, "HomepageNoteItem.title")
         require_non_empty(self.date, "HomepageNoteItem.date")
         forbid_faux_serif_tags(self.summary, "HomepageNoteItem.summary")
@@ -329,7 +454,7 @@ class HomepageNoteItem:
 
 @dataclass(frozen=True, slots=True)
 class Homepage:
-    """Cardless 760px Stage 1 editorial homepage pattern."""
+    """Stage 1 editorial homepage: hairline-divided bands on a 960px container."""
 
     author_name: str
     headline: str
@@ -343,6 +468,7 @@ class Homepage:
     long_form_paragraphs: tuple[str, ...]
     socials: tuple[SocialLink, ...]
     long_form_notes: tuple[HomepageNoteItem, ...] = ()
+    now_steps: tuple[StepItem, ...] = ()
     footer_copyright: str = "© 2026 SK Design System"
     footer_note: str = "Built in public. Corrections welcome."
     footer_source_url: str = "https://github.com/skay93m/folio"
@@ -353,7 +479,7 @@ class Homepage:
     socials_aria_label: str = "Social and academic profiles"
     theme: ThemeMode = "light"
     print_mode: PrintMode = "colour"
-    show_theme_toggle: bool = False
+    show_theme_toggle: bool = True
 
     lang: str = "en-GB"
     meta_description: str = ""
@@ -369,6 +495,28 @@ class Homepage:
     partial_template: str = "folio/patterns/homepage.html"
     body_classes: str = "sk-spatial-canvas sk-gwern-folio"
     is_stage1_shell: bool = True
+    follow_system_theme: bool = True
+    notes_href: str = "#notes"
+
+    @property
+    def wordmark(self) -> str:
+        return self.author_name
+
+    @property
+    def statement_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="About", number="01")
+
+    @property
+    def now_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="Now", number="02")
+
+    @property
+    def notes_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="Notes", number="03")
+
+    @property
+    def long_form_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="Long form", number="04")
 
     def __post_init__(self) -> None:
         require_non_empty(self.lang, "Homepage.lang")
@@ -509,6 +657,20 @@ class Reading:
 
     @property
     def is_stage1_shell(self) -> bool:
+        return self.standalone_header
+
+    @property
+    def wordmark(self) -> str:
+        return self.title
+
+    @property
+    def notes_href(self) -> str:
+        """Public notes link back to the notes band on the home page."""
+        return f"{self.home_href}#notes" if self.standalone_header else ""
+
+    @property
+    def follow_system_theme(self) -> bool:
+        """Standalone public notes follow the visitor's theme; gallery readings keep a fixed theme."""
         return self.standalone_header
 
     @property
