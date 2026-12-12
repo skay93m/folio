@@ -2888,9 +2888,6 @@ a.sk-status-title {
   width: 100%;
 }
 
-.sk-login-submit:disabled {
-  opacity: 0.55;
-}
 
 .sk-login-help {
   display: flex;

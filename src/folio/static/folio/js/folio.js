@@ -898,25 +898,23 @@
     themeObserver.observe(root, { attributes: true, attributeFilter: ["data-bs-theme"] });
   }
 
-  // 12a. Login consent gate: the submit control stays disabled until the consent box is ticked
+  // 12a. Login consent gate: the submit control is never disabled. The checkbox is `required`, so native
+  // validation blocks submission; the hint appears when the box is missing and clears once it is ticked.
   document.querySelectorAll("[data-folio-consent-form]").forEach(function (form) {
     var box = form.querySelector("[data-folio-consent]");
     var submit = form.querySelector("[data-folio-consent-submit]");
     var hint = form.querySelector("[data-folio-consent-hint]");
-    if (!box || !submit) return;
-    function syncConsent() {
-      submit.disabled = !box.checked;
-      if (hint) {
-        hint.hidden = box.checked;
-        if (box.checked) {
-          submit.removeAttribute("aria-describedby");
-        } else {
-          submit.setAttribute("aria-describedby", hint.id);
-        }
+    if (!box || !submit || !hint) return;
+    box.addEventListener("invalid", function () {
+      hint.hidden = false;
+      submit.setAttribute("aria-describedby", hint.id);
+    });
+    box.addEventListener("change", function () {
+      if (box.checked) {
+        hint.hidden = true;
+        submit.removeAttribute("aria-describedby");
       }
-    }
-    box.addEventListener("change", syncConsent);
-    syncConsent();
+    });
   });
 
   // 12b. App shell user menu closes on outside click and on Escape

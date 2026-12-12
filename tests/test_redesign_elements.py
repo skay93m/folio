@@ -134,17 +134,26 @@ def site(tmp_path: Path):
         server.server_close()
 
 
-def test_consent_gate_keeps_submit_disabled_until_ticked(browser: Browser, site: str):
+def test_consent_gate_submit_stays_enabled_and_native_validation_blocks_it(browser: Browser, site: str):
     page = browser.new_page()
     page.goto(f"{site}/login.html")
     submit = page.locator("[data-folio-consent-submit]")
-    assert submit.is_disabled()
+    assert submit.is_enabled()
+    assert page.locator("[data-folio-consent-hint]").is_hidden()
+    submit.focus()
+    assert page.evaluate("document.activeElement.matches('[data-folio-consent-submit]')")
+    page.locator("form[data-folio-consent-form] input:not([type=password]):not([type=checkbox])").first.fill("user")
+    page.fill("#login-password", "secret")
+    blocked = page.evaluate(
+        "(() => { const f = document.querySelector('[data-folio-consent-form]'); return !f.checkValidity(); })()"
+    )
+    assert blocked
+    submit.click()
     assert page.locator("[data-folio-consent-hint]").is_visible()
+    assert page.url.endswith("login.html")
     page.check("#login-consent")
     assert submit.is_enabled()
     assert page.locator("[data-folio-consent-hint]").is_hidden()
-    page.uncheck("#login-consent")
-    assert submit.is_disabled()
     page.close()
 
 
