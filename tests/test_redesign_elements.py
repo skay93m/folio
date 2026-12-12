@@ -122,7 +122,7 @@ def site(tmp_path: Path):
     site_dir = tmp_path / "site"
     site_dir.mkdir()
     shutil.copytree(STATIC_SOURCE_DIR, site_dir / "assets")
-    for key in ("app", "login"):
+    for key in ("app", "login", "homepage", "reading"):
         (site_dir / f"{key}.html").write_text(
             render_static(get_pattern_page(key), static_prefix="assets/"), encoding="utf-8"
         )
@@ -189,3 +189,24 @@ def test_homepage_sample_text_describes_settled_type_roles():
     assert "Sans body and UI" in text
     assert "Mono eyebrows" in text
     assert "Sans headings" not in text
+
+
+def test_public_header_fits_one_row_at_390px(browser: Browser, site: str):
+    page = browser.new_page(viewport={"width": 390, "height": 800})
+    page.goto(f"{site}/homepage.html")
+    header = page.locator("header.sk-public-header")
+    assert header.bounding_box()["height"] < 80
+    for name in ("Notes", "Source"):
+        link = page.locator("header.sk-public-header").get_by_role("link", name=name)
+        if link.count():
+            assert link.is_visible()
+    toggle = page.locator("#theme-toggle")
+    assert toggle.is_visible()
+    tops = {
+        round(el.bounding_box()["y"])
+        for el in page.locator("header.sk-public-header a, header.sk-public-header button").all()
+        if el.is_visible()
+    }
+    assert max(tops) - min(tops) < 20
+    assert page.evaluate("document.documentElement.scrollWidth <= 390")
+    page.close()
