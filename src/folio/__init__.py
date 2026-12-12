@@ -69,6 +69,7 @@ from folio.obsidian import (
 )
 from folio.renderer import render, render_static
 from folio.scaffold import ScaffoldPage, ScaffoldVariant, scaffold_html
+from folio.schema import contract_json_schema, export_json_schemas, write_json_schemas
 from folio.server import start_prototype_server
 from folio.verifier import VerificationResult, verify_target
 
@@ -137,6 +138,8 @@ __all__ = [
     "build_class_index",
     "build_obsidian_theme",
     "build_release",
+    "contract_json_schema",
+    "export_json_schemas",
     "extension_stylesheet_urls",
     "render",
     "render_static",
@@ -146,4 +149,5 @@ __all__ = [
     "validate_catalogue",
     "verify_obsidian_vault",
     "verify_target",
+    "write_json_schemas",
 ]
