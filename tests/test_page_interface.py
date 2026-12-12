@@ -207,3 +207,26 @@ def test_pages_outside_folio_without_the_trigger_keep_html_detection():
     assert _build_context(Downstream(), asset_urls=assets)["has_mermaid"] is True
     assert _build_context(Opted(), asset_urls=assets)["has_mermaid"] is True
     assert _build_context(Bare(), asset_urls=assets)["has_mermaid"] is False
+
+
+def test_false_trigger_never_suppresses_the_html_scan():
+    from folio.renderer import _build_context, _resolve_asset_urls
+
+    class FalseTrigger(Bare):
+        include_mermaid = False
+        body_html = '<pre class="mermaid">x</pre>'
+
+    assert _build_context(FalseTrigger(), asset_urls=_resolve_asset_urls("assets"))["has_mermaid"] is True
+
+
+def test_scaffold_with_variants_still_scans_its_body_html():
+    from folio.renderer import _build_context, _resolve_asset_urls
+    from folio.scaffold import ScaffoldPage, ScaffoldVariant
+
+    page = ScaffoldPage(
+        title="T",
+        body_html='<div class="mermaid">x</div>',
+        variants=(ScaffoldVariant(key="a", label="A", body_html="<p>plain</p>"),),
+    )
+    assert page.include_mermaid is False
+    assert _build_context(page, asset_urls=_resolve_asset_urls("assets"))["has_mermaid"] is True

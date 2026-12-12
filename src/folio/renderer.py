@@ -11,7 +11,7 @@ from django.http import HttpRequest, HttpResponse
 from django.template.loader import render_to_string
 
 from folio.assets import extension_stylesheet_urls
-from folio.contracts import PageShell, html_has_mermaid
+from folio.contracts import MERMAID_ENTRY_ID, PageShell, html_has_mermaid
 
 
 def ensure_django_setup() -> None:
@@ -78,13 +78,10 @@ def _resolve_asset_urls(
 
 
 def _legacy_mermaid_scan(page: Any, study_blocks: Any) -> bool:
-    """Detect Mermaid on pages that predate the explicit ``include_mermaid`` trigger.
+    """Scan page content for Mermaid when the explicit ``include_mermaid`` trigger is false or absent.
 
-    Pages without the attribute reach this path: downstream dataclasses outside
-    Folio, plus Folio contracts that never carry diagrams (Launchpad, Homepage,
-    Dashboard, SearchIndex, WorkJournal, WorkQueue), for which the scan finds
-    nothing. Contracts that can carry a diagram (Reading, ScaffoldPage and the
-    catalogue pages) set ``include_mermaid`` themselves.
+    Downstream dataclasses outside Folio never declare the trigger, and a page may
+    declare it ``False`` while still carrying a diagram in ``body_html``; both rely on this scan.
     """
     if any(getattr(block, "kind", "") == "mermaid" for block in study_blocks):
         return True
@@ -93,10 +90,10 @@ def _legacy_mermaid_scan(page: Any, study_blocks: Any) -> bool:
     if any(html_has_mermaid(getattr(v, "body_html", "")) for v in getattr(page, "variants", None) or ()):
         return True
     rendered_entry = getattr(page, "rendered_entry", None)
-    if rendered_entry is not None and getattr(rendered_entry.entry, "id", "") == "mermaid-diagram":
+    if rendered_entry is not None and getattr(rendered_entry.entry, "id", "") == MERMAID_ENTRY_ID:
         return True
     return any(
-        getattr(item.entry, "id", "") == "mermaid-diagram"
+        getattr(item.entry, "id", "") == MERMAID_ENTRY_ID
         for group in getattr(page, "groups", None) or ()
         for item in getattr(group, "entries", ())
     )
@@ -108,11 +105,15 @@ def _page_has_mermaid(
     context: dict[str, Any],
     extra_context: dict[str, Any] | None,
 ) -> bool:
-    """Decide whether to load Mermaid: caller override, then the page trigger, then legacy detection."""
+    """Decide whether to load Mermaid: caller override, then the page trigger, then the legacy scan.
+
+    The trigger is additive: ``include_mermaid = False`` never suppresses the scan, matching the
+    behaviour before ``PageShell``. Making the trigger authoritative is a follow-up (ADR 0020 amendment).
+    """
     if extra_context and "has_mermaid" in extra_context:
         return bool(extra_context["has_mermaid"])
-    if hasattr(page, "include_mermaid"):
-        return bool(shell.include_mermaid)
+    if shell.include_mermaid:
+        return True
     return _legacy_mermaid_scan(page, context.get("study_blocks", ()))
 
 

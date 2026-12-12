@@ -19,6 +19,8 @@ _MERMAID_MARKER_RE = re.compile(
     re.IGNORECASE,
 )
 
+MERMAID_ENTRY_ID = "mermaid-diagram"
+
 _FAUX_SERIF_TAG_RE = re.compile(r"</?(?:em|strong|i|b)\b", re.IGNORECASE)
 
 

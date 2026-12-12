@@ -15,6 +15,7 @@ from django.template import TemplateDoesNotExist
 from django.template.loader import get_template, render_to_string
 
 from folio.contracts import (
+    MERMAID_ENTRY_ID,
     Dialog,
     Launchpad,
     LaunchpadCard,
@@ -528,9 +529,6 @@ PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
 }
 
 
-_MERMAID_ENTRY_ID = "mermaid-diagram"
-
-
 @dataclass(frozen=True, slots=True)
 class RenderedCatalogueEntry:
     """Single-source entry bundled with live HTML and identical escaped snippet."""
@@ -572,7 +570,7 @@ class CataloguePage:
     @property
     def include_mermaid(self) -> bool:
         """True when any listed entry is the Mermaid diagram container."""
-        return any(item.entry.id == _MERMAID_ENTRY_ID for group in self.groups for item in group.entries)
+        return any(item.entry.id == MERMAID_ENTRY_ID for group in self.groups for item in group.entries)
 
     def __post_init__(self) -> None:
         validate_theme(self.theme)
@@ -599,7 +597,7 @@ class CatalogueDetailPage:
     @property
     def include_mermaid(self) -> bool:
         """True when the inspected entry is the Mermaid diagram container."""
-        return self.rendered_entry.entry.id == _MERMAID_ENTRY_ID
+        return self.rendered_entry.entry.id == MERMAID_ENTRY_ID
 
     def __post_init__(self) -> None:
         validate_theme(self.theme)
