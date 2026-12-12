@@ -15,6 +15,7 @@ This guide records how Folio fits together after the ADR 0020 amendment of 2026-
 
 - The palette is unchanged: `#F7F6F2` paper, D1 graphite `#17191C`, coral `#FF4F40`.
 - IBM Plex Sans is the body and UI face. IBM Plex Serif sets display headings, note titles and Reading prose, in Regular only. IBM Plex Mono sets small eyebrows and metadata. No new font files were added.
+- Reading section headings (`h2`, `h3`) inside the note body are IBM Plex Sans semibold, not Serif. This is deliberate: Serif is for the note title and the prose, while in-prose headings act as navigation landmarks in the UI face. Switching them to Serif would also change print output, which this redesign keeps unchanged, so it was not done.
 - Public pages use hairline-divided bands with a numbered mono eyebrow. From 768px the container is 960px, with a label column of about 280px and content on the right. Running text, index rows and paragraphs are capped at 640px. Note pages (Reading) are a single 640px column. Below 768px everything stacks at full width.
 - The public header is sticky and holds the wordmark, Notes, Source and the theme toggle. It has no search and no decorative imagery. Socials moved to the footer.
 - Layout, type and header rules are screen-only, so print output is unchanged. The only intentional print difference is the public homepage, which is a new layout.
