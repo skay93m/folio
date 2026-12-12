@@ -528,6 +528,9 @@ PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
 }
 
 
+_MERMAID_ENTRY_ID = "mermaid-diagram"
+
+
 @dataclass(frozen=True, slots=True)
 class RenderedCatalogueEntry:
     """Single-source entry bundled with live HTML and identical escaped snippet."""
@@ -566,6 +569,11 @@ class CataloguePage:
     pattern_key: str = "elements"
     partial_template: str = "folio/patterns/catalogue.html"
 
+    @property
+    def include_mermaid(self) -> bool:
+        """True when any listed entry is the Mermaid diagram container."""
+        return any(item.entry.id == _MERMAID_ENTRY_ID for group in self.groups for item in group.entries)
+
     def __post_init__(self) -> None:
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
@@ -587,6 +595,11 @@ class CatalogueDetailPage:
 
     pattern_key: str = "elements"
     partial_template: str = "folio/patterns/catalogue_detail.html"
+
+    @property
+    def include_mermaid(self) -> bool:
+        """True when the inspected entry is the Mermaid diagram container."""
+        return self.rendered_entry.entry.id == _MERMAID_ENTRY_ID
 
     def __post_init__(self) -> None:
         validate_theme(self.theme)
