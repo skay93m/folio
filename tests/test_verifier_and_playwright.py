@@ -496,7 +496,7 @@ def test_verifier_passes_on_built_dist_and_live_server(tmp_path: Path, live_serv
     assert live_result.passed, f"live_server verification failed: {live_result.errors}"
 
 
-def test_playwright_all_seven_patterns_interactions_and_print(page: Page, live_server):
+def test_playwright_all_nine_patterns_interactions_and_print(page: Page, live_server):
     # 1. Launchpad Light & D1 Dark + 390px + keyboard focus
     page.set_viewport_size({"width": 1280, "height": 800})
     page.goto(f"{live_server.url}/?page=launchpad")

@@ -1,4 +1,4 @@
-"""Slice 2 tests: All 7 pattern contracts, validations, fixtures, and templates."""
+"""Slice 2 tests: All nine pattern contracts, validations, fixtures, and templates."""
 
 import re
 from dataclasses import replace
@@ -452,7 +452,7 @@ def test_reading_conditionally_omits_empty_relations():
 
 
 @pytest.mark.django_db
-def test_all_seven_fixtures_render_through_gallery_view():
+def test_all_nine_fixtures_render_through_gallery_view():
     assert set(PATTERN_KEYS) == {
         "launchpad",
         "homepage",
@@ -461,6 +461,8 @@ def test_all_seven_fixtures_render_through_gallery_view():
         "search",
         "work",
         "queue",
+        "app",
+        "login",
     }
     client = Client()
     for key in PATTERN_KEYS:

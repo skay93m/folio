@@ -12,6 +12,8 @@ PATTERN_KEYS: tuple[str, ...] = (
     "search",
     "work",
     "queue",
+    "app",
+    "login",
 )
 
 PATTERN_LABELS: tuple[tuple[str, str], ...] = (
@@ -22,6 +24,8 @@ PATTERN_LABELS: tuple[tuple[str, str], ...] = (
     ("search", "Index / search"),
     ("work", "Work with journal"),
     ("queue", "Work queues"),
+    ("app", "App screen"),
+    ("login", "Login with consent"),
 )
 
 PATTERN_KEY_ALIASES: dict[str, str] = {

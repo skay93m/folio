@@ -37,7 +37,7 @@ def test_primary_action_single_source_example_and_snippet():
     assert "Review work" in rendered
 
 
-def test_all_six_groups_and_seven_pattern_inventories_valid():
+def test_all_six_groups_and_nine_pattern_inventories_valid():
     validate_catalogue()
     entries = get_catalogue_entries()
     groups_covered = {entry.group for entry in entries}
@@ -58,6 +58,8 @@ def test_all_six_groups_and_seven_pattern_inventories_valid():
         "search",
         "work-journal",
         "work-queues",
+        "app",
+        "login",
     }
     assert "the consuming application" in PATTERN_INVENTORIES["work-journal"].ownership_note
     assert "Consuming application" in PATTERN_INVENTORIES["work-queues"].ownership_note

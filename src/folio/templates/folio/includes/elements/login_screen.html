@@ -1,0 +1,32 @@
+<section class="sk-login" aria-labelledby="login-title">
+  <p class="sk-eyebrow">{{ login.product_name }}</p>
+  <h1 id="login-title" class="sk-display">{{ login.title }}</h1>
+  <p class="sk-login-intro">{{ login.intro }}</p>
+  {% if login.error %}<p class="sk-login-error" role="alert">{{ login.error }}</p>{% endif %}
+  <form class="sk-login-form" method="{{ login.method }}"{% if login.action %} action="{{ login.action }}"{% endif %} data-folio-consent-form>
+    {% csrf_token %}
+    <div class="sk-field">
+      <label for="login-{{ login.identifier_name }}">{{ login.identifier_label }}</label>
+      <input class="form-control" id="login-{{ login.identifier_name }}" name="{{ login.identifier_name }}" type="{{ login.identifier_type }}" autocomplete="username" required />
+    </div>
+    <div class="sk-field">
+      <label for="login-password">{{ login.password_label }}</label>
+      <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <fieldset class="sk-consent-gate">
+      <legend class="visually-hidden">Consent</legend>
+      <p id="login-consent-statement" class="sk-consent-statement">{{ login.consent.statement }}{% if login.consent.policy_href %} <a href="{{ login.consent.policy_href }}">{{ login.consent.policy_label }}</a>{% endif %}</p>
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="login-consent" name="consent" value="yes" aria-describedby="login-consent-statement" required data-folio-consent />
+        <label class="form-check-label" for="login-consent">{{ login.consent.checkbox_label }}</label>
+      </div>
+    </fieldset>
+    <button type="submit" class="btn btn-primary sk-login-submit" data-folio-consent-submit>{{ login.submit_label }}</button>
+    <p class="sk-consent-hint" id="login-consent-hint" data-folio-consent-hint hidden>Accept the statement above to continue.</p>
+  </form>
+  {% if login.help_links %}
+    <ul class="sk-login-help">
+      {% for link in login.help_links %}<li><a href="{{ link.href }}">{{ link.label }}</a></li>{% endfor %}
+    </ul>
+  {% endif %}
+</section>

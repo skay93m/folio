@@ -1,0 +1,10 @@
+<div class="sk-app-page">
+  <header class="sk-app-page-head">
+    <p class="sk-eyebrow">{{ page.eyebrow }}</p>
+    <h1>{{ page.title }}</h1>
+    <p class="sk-app-intro">{{ page.intro }}</p>
+  </header>
+  {% include "folio/includes/elements/kpi_strip.html" with strip=page.kpis %}
+  {% include "folio/includes/elements/status_list.html" with status_list=page.status_list %}
+</div>
+{% include "folio/includes/drawer_panel.html" with drawer=page.drawer %}

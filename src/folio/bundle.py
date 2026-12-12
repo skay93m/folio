@@ -33,6 +33,8 @@ DIST_PAGE_FILES: dict[str, str] = {
     "search": "search.html",
     "work": "work.html",
     "queue": "queue.html",
+    "app": "app.html",
+    "login": "login.html",
 }
 
 

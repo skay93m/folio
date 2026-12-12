@@ -126,6 +126,7 @@ def _build_context(
         "is_stage1_shell": shell.is_stage1_shell,
         "author": shell.author,
         "follow_system_theme": shell.follow_system_theme,
+        "app_shell": shell.app_shell,
         "wordmark": shell.wordmark,
         "notes_href": shell.notes_href,
     }

@@ -1,19 +1,27 @@
-"""Git-tracked sample fixtures for all seven SK Design System page patterns."""
+"""Git-tracked sample fixtures for all nine SK Design System page patterns."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from folio.contracts import (
+    AppScreen,
+    AppShell,
     AttentionItem,
+    ConsentGate,
     Dashboard,
+    Drawer,
     Homepage,
     HomepageNoteItem,
     JournalPreviewEntry,
+    KpiItem,
+    KpiStrip,
     Launchpad,
     LaunchpadCard,
+    LoginScreen,
     MarginNote,
     MetricCard,
+    NavItem,
     PrintMode,
     ProvenanceEntry,
     QueueCategory,
@@ -26,9 +34,13 @@ from folio.contracts import (
     SearchIndex,
     SearchRecord,
     SocialLink,
+    StatusGroup,
+    StatusItem,
+    StatusList,
     StepItem,
     ThemeMode,
     TrendSeries,
+    UserMenu,
     WorkJournal,
     WorkQueue,
     WorkStep,
@@ -565,6 +577,115 @@ def build_work_queue(
     )
 
 
+def build_app_screen(
+    *,
+    theme: ThemeMode = "light",
+    print_mode: PrintMode = "colour",
+    page_hrefs: dict[str, str] | None = None,
+) -> AppScreen:
+    hrefs = page_hrefs or {key: f"?page={key}" for key in PATTERN_KEYS}
+    return AppScreen(
+        eyebrow="Workbench · Overview",
+        title="Month at a glance",
+        intro="Headline figures first, then every project grouped by where it stands.",
+        shell=AppShell(
+            product_name="Workbench",
+            nav=(
+                NavItem("Overview", hrefs.get("app", "?page=app"), current=True),
+                NavItem("Queues", hrefs.get("queue", "?page=queue")),
+                NavItem("Journal", hrefs.get("work", "?page=work")),
+            ),
+            user=UserMenu(
+                name="Sam Reed",
+                detail="sam@example.com",
+                items=(NavItem("Account", "#account"), NavItem("Sign out", hrefs.get("login", "?page=login"))),
+            ),
+            home_href=hrefs.get("app", "?page=app"),
+        ),
+        kpis=KpiStrip(
+            aria_label="Month so far",
+            items=(
+                KpiItem("Fixed costs", "1,240", "Paid on the 1st", "blue"),
+                KpiItem("Saved", "320", "Target 400", "green"),
+                KpiItem("Variable", "412", "Of 600 planned", "coral"),
+                KpiItem("This week", "86", "Resets Monday", "gold"),
+                KpiItem("Balance", "2,068", "After all items", "ink"),
+            ),
+        ),
+        status_list=StatusList(
+            aria_label="Projects by state",
+            groups=(
+                StatusGroup(
+                    "active",
+                    "Active",
+                    (
+                        StatusItem(
+                            "Site refresh",
+                            "On track",
+                            "success",
+                            "Bands, type roles and a sticky header.",
+                            "Due Friday",
+                            drawer_id="item-drawer",
+                        ),
+                        StatusItem(
+                            "Import review",
+                            "Needs input",
+                            "warning",
+                            "Waiting on a sample file from the owner.",
+                            "2 days",
+                            drawer_id="item-drawer",
+                        ),
+                    ),
+                ),
+                StatusGroup(
+                    "parked",
+                    "Parked",
+                    (
+                        StatusItem(
+                            "Calendar sync", "Parked", "neutral", "Revisit next quarter.", drawer_id="item-drawer"
+                        ),
+                    ),
+                ),
+                StatusGroup(
+                    "finished",
+                    "Finished",
+                    (StatusItem("Colour audit", "Done", "success", "Palette confirmed unchanged.", "Closed 3 Nov"),),
+                ),
+            ),
+        ),
+        drawer=Drawer("item-drawer", "Item details", "folio/includes/drawer_sample.html"),
+        home_href=hrefs.get("app", "?page=app"),
+        theme=theme,
+        print_mode=print_mode,
+    )
+
+
+def build_login(
+    *,
+    theme: ThemeMode = "light",
+    print_mode: PrintMode = "colour",
+    page_hrefs: dict[str, str] | None = None,
+) -> LoginScreen:
+    hrefs = page_hrefs or {key: f"?page={key}" for key in PATTERN_KEYS}
+    return LoginScreen(
+        title="Sign in",
+        intro="Use your work account to continue.",
+        product_name="Workbench",
+        consent=ConsentGate(
+            statement="This workspace records activity to support your work. Read how it is used before signing in.",
+            checkbox_label="I have read and accept this statement",
+            policy_label="Privacy statement",
+            policy_href="#privacy",
+        ),
+        action=hrefs.get("app", "?page=app"),
+        method="get",
+        help_links=(NavItem("Reset password", "#reset"), NavItem("Ask for access", "#access")),
+        home_href=hrefs.get("login", "?page=login"),
+        theme=theme,
+        print_mode=print_mode,
+    )
+
+
 _BUILDERS = {
     "launchpad": build_launchpad,
     "homepage": build_homepage,
@@ -573,6 +694,8 @@ _BUILDERS = {
     "search": build_search,
     "work": build_work_journal,
     "queue": build_work_queue,
+    "app": build_app_screen,
+    "login": build_login,
 }
 
 
@@ -583,7 +706,7 @@ def get_pattern_page(
     print_mode: PrintMode = "colour",
     page_hrefs: dict[str, str] | None = None,
 ) -> Any:
-    """Return the Git-tracked sample page dataclass for one of the 7 patterns."""
+    """Return the Git-tracked sample page dataclass for one of the nine patterns."""
     alias = resolve_pattern_key(key)
     builder = _BUILDERS[alias]
     return builder(theme=theme, print_mode=print_mode, page_hrefs=page_hrefs)

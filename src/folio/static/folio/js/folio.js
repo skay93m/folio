@@ -898,6 +898,42 @@
     themeObserver.observe(root, { attributes: true, attributeFilter: ["data-bs-theme"] });
   }
 
+  // 12a. Login consent gate: the submit control stays disabled until the consent box is ticked
+  document.querySelectorAll("[data-folio-consent-form]").forEach(function (form) {
+    var box = form.querySelector("[data-folio-consent]");
+    var submit = form.querySelector("[data-folio-consent-submit]");
+    var hint = form.querySelector("[data-folio-consent-hint]");
+    if (!box || !submit) return;
+    function syncConsent() {
+      submit.disabled = !box.checked;
+      if (hint) {
+        hint.hidden = box.checked;
+        if (box.checked) {
+          submit.removeAttribute("aria-describedby");
+        } else {
+          submit.setAttribute("aria-describedby", hint.id);
+        }
+      }
+    }
+    box.addEventListener("change", syncConsent);
+    syncConsent();
+  });
+
+  // 12b. App shell user menu closes on outside click and on Escape
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll(".sk-user-menu[open]").forEach(function (menu) {
+      if (!menu.contains(event.target)) menu.removeAttribute("open");
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".sk-user-menu[open]").forEach(function (menu) {
+      menu.removeAttribute("open");
+      var trigger = menu.querySelector("summary");
+      if (trigger) trigger.focus();
+    });
+  });
+
   // 12. Declarative prototype ?variant= switcher pill and keyboard navigation
   var variantSwitcher = document.querySelector("[data-folio-variant-switcher]");
   var variantPanels = Array.prototype.slice.call(document.querySelectorAll(".sk-variant-panel[data-variant]"));

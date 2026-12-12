@@ -224,6 +224,9 @@ class PageShell:
     ``wordmark`` and ``notes_href`` feed the public header (stage 1 shell): the
     wordmark text beside the logo mark, and the Notes link, shown when set.
 
+    ``app_shell`` carries an ``AppShell`` for internal-app screens; the header
+    then renders the app navigation and user menu in place of the gallery header.
+
     ``follow_system_theme`` opts a page into the public-site theme behaviour: a
     short inline script sets the theme before first paint from the visitor's
     stored choice, else ``prefers-color-scheme``, else the page's own ``theme``,
@@ -259,6 +262,7 @@ class PageShell:
     extensions: tuple[str, ...] = ()
     author: Author = "owner"
     follow_system_theme: bool = False
+    app_shell: Any = None
     wordmark: str = ""
     notes_href: str = ""
     data_json: Any = None
@@ -551,6 +555,257 @@ class ProvenanceEntry:
     def __post_init__(self) -> None:
         require_non_empty(self.summary, "ProvenanceEntry.summary")
         forbid_faux_serif_tags(self.detail, "ProvenanceEntry.detail")
+
+
+@dataclass(frozen=True, slots=True)
+class NavItem:
+    """Navigation link in the app shell or a login help list."""
+
+    label: str
+    href: str
+    current: bool = False
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.label, "NavItem.label")
+        require_non_empty(self.href, "NavItem.href")
+
+
+@dataclass(frozen=True, slots=True)
+class UserMenu:
+    """Signed-in user menu: the person's name, an optional detail line and account links."""
+
+    name: str
+    detail: str = ""
+    items: tuple[NavItem, ...] = ()
+    menu_label: str = "Account"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.name, "UserMenu.name")
+        require_non_empty(self.menu_label, "UserMenu.menu_label")
+
+
+@dataclass(frozen=True, slots=True)
+class AppShell:
+    """Internal-app chrome: product name, primary navigation and user menu."""
+
+    product_name: str
+    nav: tuple[NavItem, ...]
+    user: UserMenu
+    home_href: str = "/"
+    nav_aria_label: str = "Primary"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.product_name, "AppShell.product_name")
+        require_non_empty(self.home_href, "AppShell.home_href")
+        require_non_empty(self.nav_aria_label, "AppShell.nav_aria_label")
+        if not self.nav:
+            raise ValueError("AppShell.nav must contain at least one item")
+        if sum(1 for item in self.nav if item.current) > 1:
+            raise ValueError("AppShell.nav may mark at most one item as current")
+
+
+@dataclass(frozen=True, slots=True)
+class ConsentGate:
+    """Consent statement the person must accept before the login form can be submitted."""
+
+    statement: str
+    checkbox_label: str
+    policy_label: str = ""
+    policy_href: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.statement, "ConsentGate.statement")
+        require_non_empty(self.checkbox_label, "ConsentGate.checkbox_label")
+        if bool(self.policy_label) != bool(self.policy_href):
+            raise ValueError("ConsentGate.policy_label and policy_href must be given together")
+
+
+@dataclass(frozen=True, slots=True)
+class LoginScreen:
+    """Login screen with a consent gate. Folio renders the form; the consuming application owns authentication."""
+
+    title: str
+    intro: str
+    consent: ConsentGate
+    product_name: str = "SK Design System"
+    action: str = ""
+    method: Literal["post", "get"] = "post"
+    identifier_label: str = "Email address"
+    identifier_name: str = "identifier"
+    identifier_type: Literal["email", "text"] = "email"
+    password_label: str = "Password"
+    submit_label: str = "Sign in"
+    error: str = ""
+    help_links: tuple[NavItem, ...] = ()
+    home_href: str = "/"
+    home_aria_label: str = "SK launchpad"
+    theme: ThemeMode = "light"
+    print_mode: PrintMode = "colour"
+    show_theme_toggle: bool = True
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
+    pattern_key: str = "login"
+    partial_template: str = "folio/patterns/login.html"
+
+    def __post_init__(self) -> None:
+        require_sentence_case(self.title, "LoginScreen.title")
+        require_non_empty(self.intro, "LoginScreen.intro")
+        require_non_empty(self.identifier_label, "LoginScreen.identifier_label")
+        require_html_id(self.identifier_name)
+        require_non_empty(self.password_label, "LoginScreen.password_label")
+        require_non_empty(self.submit_label, "LoginScreen.submit_label")
+        if self.method not in {"post", "get"}:
+            raise ValueError("LoginScreen.method must be post or get")
+        if self.identifier_type not in {"email", "text"}:
+            raise ValueError("LoginScreen.identifier_type must be email or text")
+        validate_theme(self.theme)
+        validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, "LoginScreen.extensions")
+        validate_author(self.author, "LoginScreen.author")
+
+
+KpiAccent = Literal["ink", "blue", "green", "coral", "gold"]
+VALID_KPI_ACCENTS: frozenset[str] = frozenset({"ink", "blue", "green", "coral", "gold"})
+
+
+@dataclass(frozen=True, slots=True)
+class KpiItem:
+    """One figure in a KPI strip: a label, a value and an optional note."""
+
+    label: str
+    value: str
+    note: str = ""
+    accent: KpiAccent = "ink"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.label, "KpiItem.label")
+        require_non_empty(self.value, "KpiItem.value")
+        if self.accent not in VALID_KPI_ACCENTS:
+            raise ValueError(f"KpiItem.accent must be one of {sorted(VALID_KPI_ACCENTS)}, got {self.accent!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class KpiStrip:
+    """Row of up to six KPI figures, lifted from the kakeibo extension into core."""
+
+    aria_label: str
+    items: tuple[KpiItem, ...]
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.aria_label, "KpiStrip.aria_label")
+        if not 1 <= len(self.items) <= 6:
+            raise ValueError("KpiStrip.items must contain between one and six items")
+
+
+@dataclass(frozen=True, slots=True)
+class Drawer:
+    """The one shared side drawer: a native dialog docked to the right edge, opened by data-folio-dialog."""
+
+    id: str
+    title: str
+    template_name: str
+
+    def __post_init__(self) -> None:
+        require_html_id(self.id)
+        require_sentence_case(self.title, "Drawer.title")
+        require_non_empty(self.template_name, "Drawer.template_name")
+
+
+StatusGroupKey = Literal["active", "parked", "finished"]
+STATUS_GROUP_ORDER: tuple[str, ...] = ("active", "parked", "finished")
+
+
+@dataclass(frozen=True, slots=True)
+class StatusItem:
+    """Row in a grouped status list: a title, a status badge and optional detail and drawer trigger."""
+
+    title: str
+    status_label: str
+    status_role: SemanticRole = "neutral"
+    detail: str = ""
+    meta: str = ""
+    href: str = ""
+    drawer_id: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.title, "StatusItem.title")
+        require_non_empty(self.status_label, "StatusItem.status_label")
+        validate_semantic_role(self.status_role, "StatusItem.status_role")
+        if self.drawer_id:
+            require_html_id(self.drawer_id)
+
+
+@dataclass(frozen=True, slots=True)
+class StatusGroup:
+    """One group of a status list: active, parked or finished."""
+
+    key: StatusGroupKey
+    label: str
+    items: tuple[StatusItem, ...] = ()
+    empty_text: str = "Nothing here."
+
+    def __post_init__(self) -> None:
+        if self.key not in STATUS_GROUP_ORDER:
+            raise ValueError(f"StatusGroup.key must be one of {list(STATUS_GROUP_ORDER)}, got {self.key!r}")
+        require_sentence_case(self.label, "StatusGroup.label")
+        require_non_empty(self.empty_text, "StatusGroup.empty_text")
+
+
+@dataclass(frozen=True, slots=True)
+class StatusList:
+    """Items grouped as active, parked and finished, always in that order."""
+
+    aria_label: str
+    groups: tuple[StatusGroup, ...]
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.aria_label, "StatusList.aria_label")
+        keys = [group.key for group in self.groups]
+        if not keys:
+            raise ValueError("StatusList.groups must contain at least one group")
+        if len(set(keys)) != len(keys):
+            raise ValueError("StatusList.groups must not repeat a group key")
+        if keys != [key for key in STATUS_GROUP_ORDER if key in keys]:
+            raise ValueError("StatusList.groups must be ordered active, parked, finished")
+
+
+@dataclass(frozen=True, slots=True)
+class AppScreen:
+    """Internal-app screen: app shell, KPI strip, grouped status list and one shared drawer."""
+
+    eyebrow: str
+    title: str
+    intro: str
+    shell: AppShell
+    kpis: KpiStrip
+    status_list: StatusList
+    drawer: Drawer
+    home_href: str = "/"
+    home_aria_label: str = "SK launchpad"
+    theme: ThemeMode = "light"
+    print_mode: PrintMode = "colour"
+    show_theme_toggle: bool = True
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
+    pattern_key: str = "app"
+    partial_template: str = "folio/patterns/app_screen.html"
+
+    @property
+    def app_shell(self) -> AppShell:
+        return self.shell
+
+    def __post_init__(self) -> None:
+        require_sentence_case(self.title, "AppScreen.title")
+        require_non_empty(self.intro, "AppScreen.intro")
+        validate_theme(self.theme)
+        validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, "AppScreen.extensions")
+        validate_author(self.author, "AppScreen.author")
+        drawer_ids = {item.drawer_id for group in self.status_list.groups for item in group.items if item.drawer_id}
+        if drawer_ids - {self.drawer.id}:
+            raise ValueError("AppScreen status items may only open the screen's own drawer")
 
 
 @dataclass(frozen=True, slots=True)
