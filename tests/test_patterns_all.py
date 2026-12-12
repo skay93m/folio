@@ -582,7 +582,7 @@ def test_django_and_static_renders_expose_extension_css_assets():
     found = finders.find("folio/css/extensions/kakeibo.css")
     assert found is not None and Path(found).is_file()
 
-    page = get_pattern_page("launchpad")
+    page = replace(get_pattern_page("launchpad"), extensions=("kakeibo",))
     django_html = folio.render(RequestFactory().get("/"), page).content.decode("utf-8")
     assert "/static/folio/css/sk-design-system.css" in django_html
     assert "/static/folio/css/extensions/kakeibo.css" in django_html
@@ -590,3 +590,6 @@ def test_django_and_static_renders_expose_extension_css_assets():
     static_html = folio.render_static(page, static_prefix="assets/")
     assert 'href="assets/css/sk-design-system.css"' in static_html
     assert 'href="assets/css/extensions/kakeibo.css"' in static_html
+
+    plain = folio.render_static(get_pattern_page("launchpad"), static_prefix="assets/")
+    assert "css/extensions/" not in plain

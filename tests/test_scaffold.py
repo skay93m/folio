@@ -28,7 +28,7 @@ def test_scaffold_html_wraps_semantic_fragment_and_passes_verifier(tmp_path: Pat
 
     assert "assets/vendor/bootstrap.min.css" in html
     assert "assets/css/sk-design-system.css" in html
-    assert "assets/css/extensions/kakeibo.css" in html
+    assert "css/extensions/" not in html
     assert "assets/vendor/bootstrap.bundle.min.js" in html
     assert "assets/js/folio.js" in html
     assert 'class="sk-logo"' in html
@@ -164,11 +164,65 @@ def test_scaffold_preserves_attributes_on_data_variant_tags():
     assert html.count('data-variant="A"') == 1
     assert html.count('data-variant="B"') == 1
 
-    no_ext_html = scaffold_html(
+    opted = scaffold_html("attr-check", fragment_html=fragment, variants=("A", "B"), extensions=("kakeibo",))
+    assert "assets/css/extensions/kakeibo.css" in opted
+    suppressed = scaffold_html(
         "attr-check",
         fragment_html=fragment,
         variants=("A", "B"),
+        extensions=("kakeibo",),
         include_extensions=False,
     )
-    assert "assets/css/sk-design-system.css" in no_ext_html
-    assert "assets/css/extensions/kakeibo.css" not in no_ext_html
+    assert "assets/css/sk-design-system.css" in suppressed
+    assert "assets/css/extensions/kakeibo.css" not in suppressed
+
+
+def test_verifier_flags_an_extension_the_page_does_not_use():
+    from folio.verifier import scan_html_static
+
+    link = '<link href="assets/css/extensions/kakeibo.css" rel="stylesheet" />'
+    unused = f"<html><head>{link}</head><body><p class='surface'>x</p></body></html>"
+    used = f"<html><head>{link}</head><body><div class='kakeibo-kpi-strip'></div></body></html>"
+    errors = scan_html_static(unused, "p.html")
+    assert any("loads extension 'kakeibo' but uses none of its classes" in e for e in errors)
+    assert scan_html_static(used, "p.html") == []
+
+
+def test_verifier_passes_a_page_that_opts_into_an_extension_it_uses():
+    html = scaffold_html(
+        "uses-ext",
+        fragment_html='<div class="kakeibo-kpi-strip"><div class="kakeibo-kpi-card">x</div></div>',
+        extensions=("kakeibo",),
+    )
+    assert scan_html_static_ok(html)
+
+
+def scan_html_static_ok(html: str) -> bool:
+    from folio.verifier import scan_html_static
+
+    return scan_html_static(html, "p.html") == []
+
+
+def test_verifier_fails_an_agent_prototype_that_uses_raw_body_html():
+    from folio.verifier import scan_html_static
+
+    raw = scaffold_html("agent-raw", fragment_html="<p>hello</p>", author="agent")
+    errors = scan_html_static(raw, "p.html")
+    assert any("agent prototype uses raw body_html" in e for e in errors)
+    assert scan_html_static(scaffold_html("owner-raw", fragment_html="<p>hello</p>"), "p.html") == []
+
+
+def test_verifier_fails_an_agent_reading_with_body_html_but_not_with_sections():
+    import folio
+    from folio.verifier import scan_html_static
+
+    raw = folio.Reading(eyebrow="Note", title="Raw", meta=("m",), body_html="<p>x</p>", author="agent")
+    typed = folio.Reading(
+        eyebrow="Note",
+        title="Typed",
+        meta=("m",),
+        sections=(folio.ReadingSection(id="a", heading="Alpha", paragraphs=("Text.",)),),
+        author="agent",
+    )
+    assert any("raw body_html" in e for e in scan_html_static(folio.render_static(raw), "r.html"))
+    assert scan_html_static(folio.render_static(typed), "t.html") == []

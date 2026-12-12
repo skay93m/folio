@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{{ page_title }}</title>
     {% if meta_description %}<meta name="description" content="{{ meta_description }}" />{% endif %}
+    {% if author == "agent" %}<meta name="folio-author" content="agent" />{% endif %}
     {% if author_meta %}
       <meta name="author" content="{{ author_meta }}" />
       <meta name="citation_author" content="{{ author_meta }}" />

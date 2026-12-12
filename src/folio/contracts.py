@@ -9,10 +9,12 @@ from typing import Any, Literal
 ThemeMode = Literal["light", "dark"]
 PrintMode = Literal["colour", "greyscale", "black-white"]
 SemanticRole = Literal["success", "warning", "error", "info", "neutral"]
+Author = Literal["owner", "agent"]
 
 VALID_THEMES: frozenset[str] = frozenset({"light", "dark"})
 VALID_PRINT_MODES: frozenset[str] = frozenset({"colour", "greyscale", "black-white"})
 VALID_SEMANTIC_ROLES: frozenset[str] = frozenset({"success", "warning", "error", "info", "neutral"})
+VALID_AUTHORS: frozenset[str] = frozenset({"owner", "agent"})
 
 _MERMAID_MARKER_RE = re.compile(
     r'class\s*=\s*["\'][^"\']*\b(?:mermaid|language-mermaid|sk-mermaid)\b',
@@ -57,6 +59,28 @@ def html_has_mermaid(html: str) -> bool:
     return isinstance(html, str) and _MERMAID_MARKER_RE.search(html) is not None
 
 
+def validate_extensions(extensions: tuple[str, ...], field_name: str = "extensions") -> tuple[str, ...]:
+    """Validate that every named extension stylesheet ships with Folio and none repeats."""
+    from folio.assets import extension_stylesheet_names
+
+    if isinstance(extensions, str):
+        raise TypeError(f"{field_name} must be a tuple of names, not a single str")
+    known = {name.removesuffix(".css") for name in extension_stylesheet_names()}
+    for name in extensions:
+        if name not in known:
+            raise ValueError(f"{field_name} names unknown extension {name!r}; available: {sorted(known)}")
+    if len(set(extensions)) != len(extensions):
+        raise ValueError(f"{field_name} must not repeat an extension")
+    return extensions
+
+
+def validate_author(author: str, field_name: str = "author") -> Author:
+    """Validate that the page author is 'owner' or 'agent'."""
+    if author not in VALID_AUTHORS:
+        raise ValueError(f"{field_name} must be one of {sorted(VALID_AUTHORS)}, got {author!r}")
+    return author  # type: ignore[return-value]
+
+
 def validate_theme(theme: str) -> ThemeMode:
     """Validate that theme is 'light' or 'dark'."""
     if theme not in VALID_THEMES:
@@ -76,6 +100,31 @@ def validate_semantic_role(role: str, field_name: str = "status_role") -> Semant
     if role not in VALID_SEMANTIC_ROLES:
         raise ValueError(f"{field_name} must be a valid semantic role {sorted(VALID_SEMANTIC_ROLES)}, got {role!r}")
     return role  # type: ignore[return-value]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueRequest:
+    """Typed request for a catalogue element that does not exist yet.
+
+    Agents prototype only with the elements the catalogue already holds. When
+    one is missing they file this record instead of writing HTML or CSS. Folio
+    defines and validates the record (and exports its JSON schema); the
+    consuming repository stores the filled records, for example as one JSON
+    file per request, because requests name that repository's own screens.
+    """
+
+    name: str
+    summary: str
+    needed_for: str
+    closest_existing: str = ""
+    sketch: str = ""
+    requested_by: Author = "agent"
+
+    def __post_init__(self) -> None:
+        require_sentence_case(self.name, "CatalogueRequest.name")
+        require_non_empty(self.summary, "CatalogueRequest.summary")
+        require_non_empty(self.needed_for, "CatalogueRequest.needed_for")
+        validate_author(self.requested_by, "CatalogueRequest.requested_by")
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,10 +210,16 @@ class PageShell:
     default for its own pages by declaring the field itself. ``partial_template``
     has no default because every page must name its pattern partial.
 
-    ``include_mermaid`` is the explicit Mermaid trigger: a page whose content
-    can contain a Mermaid diagram reports ``True`` and the renderer then loads
-    the Mermaid runtime. Callers may still force the decision per render with
-    ``extra_context={"has_mermaid": ...}``.
+    ``include_mermaid`` is the authoritative Mermaid trigger: a page whose
+    content can contain a Mermaid diagram reports ``True`` and the renderer
+    then loads the Mermaid runtime; a page that reports ``False`` or does not
+    declare it never loads it. Callers may still force the decision per render
+    with ``extra_context={"has_mermaid": ...}``.
+
+    ``extensions`` names the opt-in extension stylesheets the page loads (for
+    example ``("kakeibo",)``); the default is none. ``author`` records who
+    wrote the page, ``owner`` or ``agent``; the verifier holds ``agent`` pages
+    to the typed-contract rule and rejects raw ``body_html`` in them.
     """
 
     partial_template: str
@@ -191,6 +246,8 @@ class PageShell:
     footer_source_label: str = "open source"
     is_stage1_shell: bool = False
     include_mermaid: bool = False
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
     data_json: Any = None
     study_markdown: str = ""
 
@@ -221,6 +278,9 @@ class Launchpad:
     header_actions: tuple[HeaderAction, ...] = ()
     dialogs: tuple[Dialog, ...] = ()
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "launchpad"
     partial_template: str = "folio/patterns/launchpad.html"
 
@@ -230,6 +290,8 @@ class Launchpad:
         require_non_empty(self.home_aria_label, "Launchpad.home_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.cards:
             raise ValueError("Launchpad.cards must contain at least one card")
         if self.layout not in {"default", "two-door"}:
@@ -300,6 +362,9 @@ class Homepage:
     citation_date: str = ""
     include_scripts: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "homepage"
     partial_template: str = "folio/patterns/homepage.html"
     body_classes: str = "sk-spatial-canvas sk-gwern-folio"
@@ -316,6 +381,8 @@ class Homepage:
         require_non_empty(self.socials_aria_label, "Homepage.socials_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         forbid_faux_serif_tags(self.notes_intro, "Homepage.notes_intro")
         for idx, para in enumerate(self.statement_paragraphs):
             forbid_faux_serif_tags(para, f"Homepage.statement_paragraphs[{idx}]")
@@ -427,6 +494,9 @@ class Reading:
     citation_date: str = ""
     include_scripts: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "reading"
     partial_template: str = "folio/patterns/reading.html"
     study_markdown: str = ""
@@ -468,6 +538,8 @@ class Reading:
         require_non_empty(self.margin_aria_label, "Reading.margin_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.sections and not self.body_html.strip() and not self.study_markdown.strip():
             raise ValueError("Reading requires sections, body_html or study_markdown")
 
@@ -553,6 +625,9 @@ class Dashboard:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "dashboard"
     partial_template: str = "folio/patterns/dashboard.html"
 
@@ -572,6 +647,8 @@ class Dashboard:
         require_non_empty(self.period_aria_label, "Dashboard.period_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.periods:
             raise ValueError("Dashboard.periods must contain at least one TrendSeries")
 
@@ -657,6 +734,9 @@ class SearchIndex:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "search"
     partial_template: str = "folio/patterns/search.html"
 
@@ -671,6 +751,8 @@ class SearchIndex:
         require_non_empty(self.modes_aria_label, "SearchIndex.modes_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if self.selected_mode not in self.modes:
             raise ValueError("SearchIndex.selected_mode must be present in modes")
 
@@ -733,6 +815,9 @@ class WorkJournal:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "work"
     partial_template: str = "folio/patterns/work_journal.html"
 
@@ -748,6 +833,8 @@ class WorkJournal:
         require_non_empty(self.preview_notice, "WorkJournal.preview_notice")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         for label, role in self.status_badges:
             require_non_empty(label, "WorkJournal.status_badges label")
             validate_semantic_role(role, "WorkJournal.status_badges role")
@@ -817,6 +904,9 @@ class WorkQueue:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "queue"
     partial_template: str = "folio/patterns/work_queue.html"
 
@@ -858,5 +948,7 @@ class WorkQueue:
         require_non_empty(self.table_caption, "WorkQueue.table_caption")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.categories:
             raise ValueError("WorkQueue.categories must contain at least one category")

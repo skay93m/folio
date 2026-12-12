@@ -8,6 +8,7 @@ import re
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Iterable
@@ -24,6 +25,10 @@ _SERIF_TEXT_TAGS = frozenset({"p", "li", "blockquote"})
 _FAUX_TAGS = frozenset({"em", "strong", "i", "b"})
 _ASSET_LINK_TAGS = frozenset({"link", "script", "img", "source", "video", "audio", "iframe", "embed", "object"})
 _TOKEN_OVERRIDE_RE = re.compile(r"--(?:sk|bs)-[a-z0-9-]+\s*:", re.IGNORECASE)
+_EXTENSION_HREF_RE = re.compile(r"(?:^|/)css/extensions/([A-Za-z0-9_-]+)\.css(?:[?#].*)?$")
+_CSS_CLASS_RE = re.compile(r"\.(-?[A-Za-z_][A-Za-z0-9_-]*)")
+_CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+_RAW_HTML_COMMENT = "folio-raw:body_html"
 
 _CONTRAST_JS = """() => {
   function parseColor(str) {
@@ -169,11 +174,28 @@ class _StaticHTMLScanner(HTMLParser):
         self._script_is_js = True
         self._in_style = False
         self._buf: list[str] = []
+        self.used_classes: set[str] = set()
+        self.extension_links: list[str] = []
+        self.agent_authored = False
+        self.raw_html_used = False
+
+    def handle_comment(self, data: str) -> None:
+        if data.strip() == _RAW_HTML_COMMENT:
+            self.raw_html_used = True
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag_l = tag.lower()
         attr_map = dict(attrs)
         classes = set((attr_map.get("class") or "").split())
+        self.used_classes |= classes
+        if tag_l == "meta" and attr_map.get("name") == "folio-author" and attr_map.get("content") == "agent":
+            self.agent_authored = True
+        if "data-folio-raw" in attr_map:
+            self.raw_html_used = True
+        if tag_l == "link":
+            match = _EXTENSION_HREF_RE.search((attr_map.get("href") or "").strip())
+            if match:
+                self.extension_links.append(match.group(1))
 
         if tag_l in _FAUX_TAGS and self._inside_serif_prose():
             self.errors.append(f"{self.source_name}: forbidden faux-style tag <{tag_l}> inside Serif reading prose")
@@ -247,6 +269,44 @@ class _StaticHTMLScanner(HTMLParser):
         )
 
 
+@lru_cache(maxsize=None)
+def _css_class_names(css_text: str) -> frozenset[str]:
+    """Return every class name selected in a stylesheet, ignoring comments and attribute selectors."""
+    cleaned = re.sub(r"\[[^\]]*\]", "", _CSS_COMMENT_RE.sub("", css_text))
+    # Declaration blocks hold values such as 0.5rem that look like class selectors, so scan selectors only.
+    selectors = re.findall(r"([^{}]+)\{", cleaned)
+    return frozenset(name for selector in selectors for name in _CSS_CLASS_RE.findall(selector))
+
+
+@lru_cache(maxsize=None)
+def _extension_exclusive_classes(name: str) -> frozenset[str]:
+    """Classes an extension defines that the core stylesheet does not, so using one proves the extension is needed."""
+    extension_css = (STATIC_DIR / "css" / "extensions" / f"{name}.css").read_text(encoding="utf-8")
+    core = _css_class_names(DEFAULT_TOKENS_CSS_PATH.read_text(encoding="utf-8"))
+    return _css_class_names(extension_css) - core
+
+
+def _extension_and_authorship_errors(scanner: _StaticHTMLScanner) -> list[str]:
+    errors: list[str] = []
+    for name in dict.fromkeys(scanner.extension_links):
+        try:
+            exclusive = _extension_exclusive_classes(name)
+        except FileNotFoundError:
+            errors.append(f"{scanner.source_name}: page loads unknown extension stylesheet {name!r}")
+            continue
+        if not exclusive & scanner.used_classes:
+            errors.append(
+                f"{scanner.source_name}: page loads extension {name!r} but uses none of its classes; "
+                "remove it from the page's extensions"
+            )
+    if scanner.agent_authored and scanner.raw_html_used:
+        errors.append(
+            f"{scanner.source_name}: agent prototype uses raw body_html; "
+            "agents prototype only as typed contracts filled with data, or file a catalogue request"
+        )
+    return errors
+
+
 def _is_vendor_js(path_or_url: str) -> bool:
     parsed = urllib.parse.urlparse(path_or_url).path
     parts = [part.lower() for part in Path(parsed).parts if part]
@@ -271,7 +331,7 @@ def _scan_html_and_collect_scripts(
     scanner = _StaticHTMLScanner(source_name, allow_inline_style=allow_inline_style)
     scanner.feed(html)
     scanner.close()
-    return scanner.errors, scanner.script_srcs
+    return [*scanner.errors, *_extension_and_authorship_errors(scanner)], scanner.script_srcs
 
 
 def scan_html_static(

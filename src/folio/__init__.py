@@ -11,6 +11,7 @@ from folio.catalogue import (
 )
 from folio.contracts import (
     AttentionItem,
+    CatalogueRequest,
     Dashboard,
     Dialog,
     HeaderAction,
@@ -60,6 +61,7 @@ __all__ = [
     "AttentionItem",
     "BuildManifest",
     "CatalogueEntry",
+    "CatalogueRequest",
     "CatalogueValidationError",
     "Dashboard",
     "Dialog",

@@ -1,5 +1,6 @@
 {% if page.wrap_page_shell %}<div class="page-shell{% if page.variants %} sk-has-variant-pill{% endif %}">{% endif %}
 {% if page.variants %}
+  <!-- folio-raw:body_html -->
   {% for variant in page.variants %}
     <div class="sk-variant-panel" data-variant="{{ variant.key }}" data-variant-label="{{ variant.label }}"{% if not forloop.first %} hidden{% endif %}>
       {{ variant.body_html|safe }}
@@ -11,6 +12,7 @@
     <button type="button" class="btn btn-sm btn-outline-secondary" id="folio-variant-next" aria-label="Next variant">&rarr;</button>
   </nav>
 {% else %}
+  <!-- folio-raw:body_html -->
   {{ page.body_html|safe }}
 {% endif %}
 {% if page.data_json is not None %}
