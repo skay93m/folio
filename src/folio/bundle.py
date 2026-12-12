@@ -125,7 +125,6 @@ def _write_pattern_pages(staging: Path, root_hrefs: dict[str, str]) -> None:
             page,
             static_prefix="assets/",
             extra_context=extra,
-            include_extensions=False,
         )
         (staging / DIST_PAGE_FILES[key]).write_text(html, encoding="utf-8")
 
@@ -143,7 +142,6 @@ def _write_catalogue_pages(staging: Path, root_hrefs: dict[str, str]) -> None:
             "gallery_nav": _dist_gallery_nav("elements"),
             "show_print_selector": True,
         },
-        include_extensions=False,
     )
     (staging / "elements.html").write_text(cat_html, encoding="utf-8")
     (staging / "catalogue.html").write_text(cat_html, encoding="utf-8")
@@ -167,7 +165,6 @@ def _write_catalogue_pages(staging: Path, root_hrefs: dict[str, str]) -> None:
             detail_page,
             static_prefix="../assets/",
             extra_context=detail_extra,
-            include_extensions=False,
         )
         (catalogue_dir / f"{entry.id}.html").write_text(detail_html, encoding="utf-8")
 
@@ -205,18 +202,23 @@ def _write_obsidian_bundle(staging: Path) -> None:
 
 
 def assemble_design_system_css(static_dir: Path | None = None) -> str:
-    """Concatenate core sk-design-system.css with sorted css/extensions/*.css files."""
+    """Return the core sk-design-system.css only.
+
+    Extension stylesheets (css/extensions/*.css) are opt-in per page and ship
+    separately under assets/css/extensions/, so they are never concatenated here.
+    """
     root = static_dir or STATIC_SOURCE_DIR
     core_path = root / "css" / "sk-design-system.css"
-    parts = [core_path.read_text(encoding="utf-8").rstrip()]
-    ext_dir = root / "css" / "extensions"
+    return core_path.read_text(encoding="utf-8").rstrip() + "\n"
+
+
+def _core_and_extension_css(static_dir: Path) -> str:
+    """Core plus every extension stylesheet, for building the class index only (never shipped)."""
+    parts = [assemble_design_system_css(static_dir).strip()]
+    ext_dir = static_dir / "css" / "extensions"
     if ext_dir.is_dir():
-        for ext_path in sorted(ext_dir.glob("*.css")):
-            if ext_path.is_file():
-                ext_text = ext_path.read_text(encoding="utf-8").strip()
-                if ext_text:
-                    parts.append(ext_text)
-    return "\n\n".join(parts) + "\n"
+        parts.extend(p.read_text(encoding="utf-8").strip() for p in sorted(ext_dir.glob("*.css")) if p.is_file())
+    return "\n\n".join(part for part in parts if part) + "\n"
 
 
 def _preserve_prototype_files(dest: Path, staging: Path) -> None:
@@ -260,7 +262,13 @@ def build_release(
         _write_pattern_pages(staging, root_hrefs)
         _write_catalogue_pages(staging, root_hrefs)
         _write_obsidian_bundle(staging)
-        class_index = build_class_index(version=version, css_path=bundled_css_path)
+        # The class index covers core and extension classes; only core is bundled into the page CSS.
+        index_css_path = staging / ".class-index-source.css"
+        index_css_path.write_text(_core_and_extension_css(STATIC_SOURCE_DIR), encoding="utf-8")
+        try:
+            class_index = build_class_index(version=version, css_path=index_css_path)
+        finally:
+            index_css_path.unlink(missing_ok=True)
         (staging / "class-index.json").write_text(
             json.dumps(class_index, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
