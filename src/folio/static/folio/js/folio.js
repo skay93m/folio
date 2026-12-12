@@ -898,7 +898,7 @@
     themeObserver.observe(root, { attributes: true, attributeFilter: ["data-bs-theme"] });
   }
 
-  // 12a. Login consent gate: the submit control is never disabled. The checkbox is `required`, so native
+  // 12a. Login consent gate: the submit control is never disabled. The checkbox is required, so native
   // validation blocks submission; the hint appears when the box is missing and clears once it is ticked.
   document.querySelectorAll("[data-folio-consent-form]").forEach(function (form) {
     var box = form.querySelector("[data-folio-consent]");
