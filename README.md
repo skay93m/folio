@@ -5,10 +5,12 @@ Reusable Django 6 UI engine, typed page pattern contracts, source-linked element
 ## Features
 
 - **Packaged Django app**: Add `"folio"` to `INSTALLED_APPS` to discover templates (`APP_DIRS = True`) and static assets (`sk-design-system.css`, `folio.js`, Bootstrap 5.3.9, self-hosted IBM Plex F3 fonts, and licences).
-- **Typed immutable pattern contracts**: `Launchpad`, `Homepage`, `Reading`, `Dashboard`, `SearchIndex`, `WorkJournal`, and `WorkQueue` with fail-fast validation.
+- **Typed immutable pattern contracts**: `Launchpad`, `Homepage`, `Reading`, `Dashboard`, `SearchIndex`, `WorkJournal`, `WorkQueue`, `AppScreen`, and `LoginScreen` with fail-fast validation, plus typed element contracts such as `IndexRow`, `LinkCard`, `KpiStrip`, and `StatusList`.
 - **Dual rendering adapters**: `folio.render(request, page)` for Django / HTMX views and `folio.render_static(page)` for standalone HTML generation.
-- **Single-source catalogue**: All 6 Bootstrap-aligned element groups and 7 page pattern inventories linked to one shared Django template partial per entry.
+- **Single-source catalogue**: All 6 Bootstrap-aligned element groups and 9 page pattern inventories linked to one shared Django template partial per entry.
 - **Deterministic release bundler & verifier**: `build_release()` emits repeatable `dist/` bundles with SHA-256 `manifest.json`; `verify_target()` runs static + headless Playwright checks.
+
+- **Opt-in extensions and JSON Schema**: a page loads an extension stylesheet only when its contract names it (`extensions=("kakeibo",)`); `folio-schema` exports every contract as JSON Schema. See `docs/architecture/guide.md`.
 
 ## Two-door Launchpad and session dialog
 
