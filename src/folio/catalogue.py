@@ -594,7 +594,7 @@ CATALOGUE_ENTRIES: tuple[CatalogueEntry, ...] = (
         group="forms",
         purpose="Collect credentials only after the person accepts a consent statement; the application owns authentication.",
         constraints=(
-            "The consent checkbox is required natively; folio.js also keeps submit disabled until it is ticked.",
+            "The consent checkbox is required natively; the submit button stays enabled and focusable, and folio.js shows a hint when submission is blocked.",
             "Folio renders the form and never stores or validates credentials.",
         ),
         maturity="Reference",
