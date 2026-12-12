@@ -170,3 +170,13 @@ def test_user_menu_closes_on_escape_and_outside_click(browser: Browser, site: st
     page.locator("h1").click()
     assert page.locator(".sk-user-menu[open]").count() == 0
     page.close()
+
+
+def test_homepage_sample_text_describes_settled_type_roles():
+    from folio.fixtures import build_homepage
+
+    text = " ".join(build_homepage().statement_paragraphs)
+    assert "Serif display headings and Reading prose" in text
+    assert "Sans body and UI" in text
+    assert "Mono eyebrows" in text
+    assert "Sans headings" not in text

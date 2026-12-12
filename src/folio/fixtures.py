@@ -93,7 +93,7 @@ def build_homepage(
         author_name="SK Editorial",
         headline="Design Systems · Plain-Text Notebooks · Reproducible Software",
         statement_paragraphs=(
-            "A calm, cardless homepage built on the SK Design System foundations: open paper canvas, left-aligned IBM Plex Sans headings, and clean IBM Plex Serif prose.",
+            "A calm, cardless homepage built on the SK Design System foundations: open paper canvas, left-aligned IBM Plex Serif display headings and Reading prose, IBM Plex Sans body and UI text, and IBM Plex Mono eyebrows.",
         ),
         now_heading="Now",
         now_paragraphs=(
