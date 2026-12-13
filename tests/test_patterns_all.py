@@ -1,4 +1,4 @@
-"""Slice 2 tests: All 7 pattern contracts, validations, fixtures, and templates."""
+"""Slice 2 tests: All nine pattern contracts, validations, fixtures, and templates."""
 
 import re
 from dataclasses import replace
@@ -255,10 +255,11 @@ def test_homepage_long_form_links_replace_fallback_prose():
     page = get_pattern_page("homepage")
     note = HomepageNoteItem("essay", "A longer essay", "23 November 2026", "Essay summary.", "/essay/")
     html = folio.render_static(replace(page, long_form_notes=(note,)))
-    assert '<a href="/essay/">A longer essay</a>' in html
+    assert 'href="/essay/"' in html
+    assert '<span class="sk-link-card-title">A longer essay</span>' in html
     assert "Essay summary." in html
     assert page.long_form_paragraphs[0] not in html
-    assert page.long_form_paragraphs[0] in folio.render_static(page)
+    assert page.long_form_paragraphs[0] in folio.render_static(replace(page, long_form_notes=()))
 
 
 def test_public_sources_use_generic_consumer_names():
@@ -451,7 +452,7 @@ def test_reading_conditionally_omits_empty_relations():
 
 
 @pytest.mark.django_db
-def test_all_seven_fixtures_render_through_gallery_view():
+def test_all_nine_fixtures_render_through_gallery_view():
     assert set(PATTERN_KEYS) == {
         "launchpad",
         "homepage",
@@ -460,6 +461,8 @@ def test_all_seven_fixtures_render_through_gallery_view():
         "search",
         "work",
         "queue",
+        "app",
+        "login",
     }
     client = Client()
     for key in PATTERN_KEYS:
@@ -475,7 +478,9 @@ def test_all_seven_fixtures_render_through_gallery_view():
     assert "sk-spatial-shell" in homepage_html
     assert "sk-gwern-folio" in homepage_html
     assert "sk-site-footer" in homepage_html
-    assert "sk-header-socials" in homepage_html
+    assert "sk-public-nav" in homepage_html
+    assert "sk-footer-socials" in homepage_html
+    assert "sk-header-socials" not in homepage_html
 
 
 def test_reading_footnotes_always_render_unique_non_empty_ids():
@@ -582,7 +587,7 @@ def test_django_and_static_renders_expose_extension_css_assets():
     found = finders.find("folio/css/extensions/kakeibo.css")
     assert found is not None and Path(found).is_file()
 
-    page = get_pattern_page("launchpad")
+    page = replace(get_pattern_page("launchpad"), extensions=("kakeibo",))
     django_html = folio.render(RequestFactory().get("/"), page).content.decode("utf-8")
     assert "/static/folio/css/sk-design-system.css" in django_html
     assert "/static/folio/css/extensions/kakeibo.css" in django_html
@@ -590,3 +595,6 @@ def test_django_and_static_renders_expose_extension_css_assets():
     static_html = folio.render_static(page, static_prefix="assets/")
     assert 'href="assets/css/sk-design-system.css"' in static_html
     assert 'href="assets/css/extensions/kakeibo.css"' in static_html
+
+    plain = folio.render_static(get_pattern_page("launchpad"), static_prefix="assets/")
+    assert "css/extensions/" not in plain

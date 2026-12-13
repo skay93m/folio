@@ -12,6 +12,9 @@ dependencies = [
     "django>=6.0",
 ]
 
+[project.scripts]
+folio-schema = "folio.schema:main"
+
 [dependency-groups]
 dev = [
     "playwright>=1.50.0",

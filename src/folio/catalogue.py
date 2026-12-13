@@ -16,11 +16,27 @@ from django.template.loader import get_template, render_to_string
 
 from folio.contracts import (
     MERMAID_ENTRY_ID,
+    AppShell,
+    Band,
+    ConsentGate,
     Dialog,
+    Drawer,
+    Eyebrow,
+    IndexRow,
+    KpiItem,
+    KpiStrip,
     Launchpad,
     LaunchpadCard,
+    LinkCard,
+    LoginScreen,
+    NavItem,
     PrintMode,
+    StatusGroup,
+    StatusItem,
+    StatusList,
+    StepItem,
     ThemeMode,
+    UserMenu,
     validate_print_mode,
     validate_theme,
 )
@@ -44,6 +60,8 @@ PatternInventoryKey = Literal[
     "search",
     "work-journal",
     "work-queues",
+    "app",
+    "login",
 ]
 
 MaturityLevel = Literal["Reference", "Production source", "Shared adoption"]
@@ -405,6 +423,290 @@ CATALOGUE_ENTRIES: tuple[CatalogueEntry, ...] = (
         python_usage="SearchIndex(...) / WorkQueue(...)",
         used_in_patterns=("search", "work-journal", "work-queues"),
     ),
+    CatalogueEntry(
+        id="eyebrow",
+        title="Numbered eyebrow",
+        group="foundations",
+        purpose="Label a band or page with a small mono eyebrow, optionally numbered, above its heading.",
+        constraints=(
+            "Use IBM Plex Mono at 0.85rem in sentence case; never all-caps.",
+            "Number bands in reading order with two digits.",
+        ),
+        maturity="Reference",
+        production_owner="Folio foundations",
+        release_dependency="folio==0.2.0 (contracts.Eyebrow + sk-design-system.css)",
+        template_name="folio/includes/elements/eyebrow.html",
+        python_usage='Eyebrow(label="About", number="01")',
+        used_in_patterns=("homepage", "app", "login"),
+        context={"eyebrow": Eyebrow(label="About", number="01")},
+    ),
+    CatalogueEntry(
+        id="band",
+        title="Hairline band",
+        group="layout",
+        purpose="Divide a public page into hairline-ruled bands: label and heading left, running text right.",
+        constraints=(
+            "At 768px and wider use a 960px container with a 280px label column; below 768px stack at full width.",
+            "Cap running text, index rows and paragraphs at 640px.",
+        ),
+        maturity="Reference",
+        production_owner="Folio layout",
+        release_dependency="folio==0.2.0 (contracts.Band + sk-design-system.css)",
+        template_name="folio/includes/elements/band.html",
+        python_usage='Band(id="about", number="01", label="About", heading="A calm start", paragraphs=("...",))',
+        used_in_patterns=("homepage",),
+        context={
+            "band": Band(
+                id="catalogue-band",
+                number="01",
+                label="About",
+                heading="A calm start",
+                paragraphs=(
+                    "Each band opens with a numbered mono eyebrow and a serif heading in the left column.",
+                    "Running text sits on the right and never runs wider than 640px.",
+                ),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="index-row",
+        title="Index row",
+        group="content",
+        purpose="List notes or pages as a linked title over a one-line caption, with optional mono metadata.",
+        constraints=(
+            "Keep the caption to one line of plain text (at most 200 characters).",
+            "Use Plex Serif for the title and Plex Sans for the caption.",
+        ),
+        maturity="Reference",
+        production_owner="Folio content",
+        release_dependency="folio==0.2.0 (contracts.IndexRow + sk-design-system.css)",
+        template_name="folio/includes/elements/index_row.html",
+        python_usage='IndexRow(title="A quiet interface", caption="How restrained controls support reading.", href="/notes/quiet/")',
+        used_in_patterns=("homepage",),
+        context={
+            "rows": (
+                IndexRow(
+                    title="A quiet interface leaves room for thought",
+                    caption="How restrained controls support sustained reading.",
+                    href="?page=reading",
+                    meta="22 November 2026",
+                ),
+                IndexRow(
+                    title="Single-source pattern examples",
+                    caption="Keeping live previews and fixtures bound to one template.",
+                    href="?page=reading",
+                    meta="21 November 2026",
+                ),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="step-list",
+        title="Step list",
+        group="content",
+        purpose="Show a short numbered sequence with a bold lead, supporting text and an optional arrow link.",
+        constraints=(
+            "Keep the list to a handful of steps; each step has a lead and one sentence.",
+            "Give a link label that names the destination, not just 'here'.",
+        ),
+        maturity="Reference",
+        production_owner="Folio content",
+        release_dependency="folio==0.2.0 (contracts.StepItem + sk-design-system.css)",
+        template_name="folio/includes/elements/step_list.html",
+        python_usage='StepItem(lead="Read the catalogue.", text="Every element renders from one template.", href="/catalogue/", link_label="Open catalogue")',
+        used_in_patterns=("homepage",),
+        context={
+            "steps": (
+                StepItem(
+                    "Read the catalogue.",
+                    "Every element renders from one template.",
+                    "?page=elements",
+                    "Open catalogue",
+                ),
+                StepItem("Fill a contract.", "Prototype with typed data, never HTML or CSS."),
+                StepItem("Verify the page.", "Run the static and browser checks before sharing."),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="link-card",
+        title="Typed link card",
+        group="navigation",
+        purpose="Point to a Note or an Essay with a mono type label, serif title and one-line caption.",
+        constraints=(
+            "The type label is exactly Note or Essay.",
+            "Keep the caption to one line of plain text.",
+        ),
+        maturity="Reference",
+        production_owner="Folio navigation",
+        release_dependency="folio==0.2.0 (contracts.LinkCard + sk-design-system.css)",
+        template_name="folio/includes/elements/link_card.html",
+        python_usage='LinkCard(kind="Essay", title="From seedling to edition", caption="How a long essay matures.", href="/essays/seedling/")',
+        used_in_patterns=("homepage",),
+        context={
+            "cards": (
+                LinkCard(
+                    "Essay", "From seedling to revised edition", "How a long essay matures over time.", "?page=reading"
+                ),
+                LinkCard(
+                    "Note",
+                    "Plain-text notebooks that outlast their tools",
+                    "Why durable formats help slow thinking.",
+                    "?page=reading",
+                ),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="app-shell",
+        title="App shell",
+        group="navigation",
+        purpose="Give internal apps one top bar with the product name, primary navigation and a user menu.",
+        constraints=(
+            "Mark at most one navigation item as current; it renders with aria-current='page'.",
+            "The user menu is a native disclosure that closes on Escape and outside click.",
+        ),
+        maturity="Reference",
+        production_owner="Folio navigation",
+        release_dependency="folio==0.2.0 (contracts.AppShell + sk-design-system.css + folio.js)",
+        template_name="folio/includes/elements/app_shell.html",
+        python_usage='AppScreen(..., shell=AppShell(product_name="Workbench", nav=(NavItem("Overview", "/", current=True),), user=UserMenu(name="Sam")))',
+        used_in_patterns=("app",),
+        context={
+            "shell": AppShell(
+                product_name="Workbench",
+                nav=(
+                    NavItem("Overview", "?page=app", current=True),
+                    NavItem("Queues", "?page=queue"),
+                    NavItem("Journal", "?page=work"),
+                ),
+                user=UserMenu(
+                    name="Sam Reed",
+                    detail="sam@example.com",
+                    items=(NavItem("Account", "#account"), NavItem("Sign out", "#sign-out")),
+                ),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="login-screen",
+        title="Login with consent gate",
+        group="forms",
+        purpose="Collect credentials only after the person accepts a consent statement; the application owns authentication.",
+        constraints=(
+            "The consent checkbox is required natively; the submit button stays enabled and focusable, and folio.js shows a hint when submission is blocked.",
+            "Folio renders the form and never stores or validates credentials.",
+        ),
+        maturity="Reference",
+        production_owner="Folio forms",
+        release_dependency="folio==0.2.0 (contracts.LoginScreen + folio.js)",
+        template_name="folio/includes/elements/login_screen.html",
+        python_usage='LoginScreen(title="Sign in", intro="Use your work account.", consent=ConsentGate(statement="...", checkbox_label="I agree"))',
+        used_in_patterns=("login",),
+        context={
+            "login": LoginScreen(
+                title="Sign in",
+                intro="Use your work account to continue.",
+                product_name="Workbench",
+                consent=ConsentGate(
+                    statement="This workspace records activity to support your work. Read how it is used before signing in.",
+                    checkbox_label="I have read and accept this statement",
+                    policy_label="Privacy statement",
+                    policy_href="#privacy",
+                ),
+                help_links=(NavItem("Reset password", "#reset"), NavItem("Ask for access", "#access")),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="kpi-strip",
+        title="KPI strip",
+        group="content",
+        purpose="Show one to six headline figures in a single row, each with a label, a mono value and a note.",
+        constraints=(
+            "Use between one and six figures; pair every accent colour with a text label.",
+            "Values render in tabular Plex Mono and never wrap.",
+        ),
+        maturity="Production source",
+        production_owner="Folio content (lifted from the kakeibo extension)",
+        release_dependency="folio==0.2.0 (contracts.KpiStrip + sk-design-system.css)",
+        template_name="folio/includes/elements/kpi_strip.html",
+        python_usage='KpiStrip(aria_label="Month so far", items=(KpiItem("Spent", "1,240", note="of 1,800", accent="coral"),))',
+        used_in_patterns=("app",),
+        context={
+            "strip": KpiStrip(
+                aria_label="Month so far",
+                items=(
+                    KpiItem("Fixed costs", "1,240", "Paid on the 1st", "blue"),
+                    KpiItem("Saved", "320", "Target 400", "green"),
+                    KpiItem("Variable", "412", "Of 600 planned", "coral"),
+                    KpiItem("This week", "86", "Resets Monday", "gold"),
+                    KpiItem("Balance", "2,068", "After all items", "ink"),
+                ),
+            )
+        },
+    ),
+    CatalogueEntry(
+        id="drawer",
+        title="Shared drawer",
+        group="navigation",
+        purpose="Open one side drawer for item details from any row without leaving the screen.",
+        constraints=(
+            "Use one drawer per screen; rows open it with data-folio-dialog.",
+            "Provide a labelled Close button; Escape and backdrop click also close it.",
+        ),
+        maturity="Reference",
+        production_owner="Folio navigation",
+        release_dependency="folio==0.2.0 (contracts.Drawer + folio.js)",
+        template_name="folio/includes/elements/drawer.html",
+        python_usage='Drawer(id="details", title="Item details", template_name="app/item_details.html")',
+        used_in_patterns=("app",),
+        context={"drawer": Drawer("catalogue-drawer", "Item details", "folio/includes/drawer_sample.html")},
+    ),
+    CatalogueEntry(
+        id="status-list",
+        title="Grouped status list",
+        group="feedback",
+        purpose="List items grouped as active, parked and finished, each with a status badge and an optional drawer trigger.",
+        constraints=(
+            "Groups always appear in the order active, parked, finished.",
+            "Every badge carries words as well as colour.",
+        ),
+        maturity="Reference",
+        production_owner="Folio feedback",
+        release_dependency="folio==0.2.0 (contracts.StatusList + sk-design-system.css)",
+        template_name="folio/includes/elements/status_list.html",
+        python_usage='StatusList(aria_label="Projects", groups=(StatusGroup("active", "Active", items=(StatusItem("Site refresh", "On track", "success"),)),))',
+        used_in_patterns=("app",),
+        context={
+            "status_list": StatusList(
+                aria_label="Projects by state",
+                groups=(
+                    StatusGroup(
+                        "active",
+                        "Active",
+                        (
+                            StatusItem(
+                                "Site refresh",
+                                "On track",
+                                "success",
+                                "Bands and type roles.",
+                                "Due Friday",
+                                "?page=work",
+                            ),
+                            StatusItem("Import review", "Needs input", "warning", "Waiting on a sample file."),
+                        ),
+                    ),
+                    StatusGroup(
+                        "parked", "Parked", (StatusItem("Calendar sync", "Parked", "neutral", "Revisit next quarter."),)
+                    ),
+                    StatusGroup(
+                        "finished", "Finished", (StatusItem("Colour audit", "Done", "success", "", "Closed 3 Nov"),)
+                    ),
+                ),
+            )
+        },
+    ),
 )
 
 PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
@@ -427,7 +729,16 @@ PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
         ownership_note="Reference template for syafiqkay.com Stage 1 (ADR 0021); syafiqkay.com owns its published content.",
         dataclass_path="folio.contracts.Homepage",
         template_name="folio/patterns/homepage.html",
-        entry_ids=("theme-roles", "typography-spacing", "boxed-abstract"),
+        entry_ids=(
+            "theme-roles",
+            "typography-spacing",
+            "boxed-abstract",
+            "eyebrow",
+            "band",
+            "index-row",
+            "step-list",
+            "link-card",
+        ),
         gallery_href="/?page=homepage",
     ),
     "reading": PatternInventory(
@@ -525,6 +836,28 @@ PATTERN_INVENTORIES: dict[PatternInventoryKey, PatternInventory] = {
             "empty-state",
         ),
         gallery_href="/?page=queue",
+    ),
+    "app": PatternInventory(
+        key="app",
+        name="App screen",
+        purpose="Give internal apps a shell with navigation and a user menu, a KPI strip, grouped status list and one shared drawer.",
+        maturity="Reference",
+        ownership_note="Consuming applications supply the data, navigation targets and drawer content template.",
+        dataclass_path="folio.contracts.AppScreen",
+        template_name="folio/patterns/app_screen.html",
+        entry_ids=("eyebrow", "app-shell", "kpi-strip", "drawer", "status-list"),
+        gallery_href="/?page=app",
+    ),
+    "login": PatternInventory(
+        key="login",
+        name="Login with consent gate",
+        purpose="Ask for consent before accepting credentials; the consuming application owns authentication.",
+        maturity="Reference",
+        ownership_note="Folio renders the form and gate only; it never stores or checks credentials.",
+        dataclass_path="folio.contracts.LoginScreen",
+        template_name="folio/patterns/login.html",
+        entry_ids=("eyebrow", "login-screen"),
+        gallery_href="/?page=login",
     ),
 }
 
@@ -847,11 +1180,11 @@ _LAYOUT_PRIMITIVES: dict[str, dict[str, str]] = {
         "pattern": "launchpad",
     },
     "sk-spatial-shell": {
-        "role": "Centred 760px single-column Stage 1 editorial canvas",
+        "role": "Centred 960px Stage 1 editorial container holding hairline bands",
         "pattern": "homepage",
     },
     "reading-layout": {
-        "role": "Three-column reading grid (TOC, 650px prose, marginalia)",
+        "role": "Single 640px reading column (contents, prose, footnotes)",
         "pattern": "reading",
     },
     "dashboard-grid": {

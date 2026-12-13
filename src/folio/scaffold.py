@@ -10,10 +10,13 @@ from html.parser import HTMLParser
 from typing import Any
 
 from folio.contracts import (
+    Author,
     PrintMode,
     ThemeMode,
     html_has_mermaid,
     require_non_empty,
+    validate_author,
+    validate_extensions,
     validate_print_mode,
     validate_theme,
 )
@@ -59,6 +62,8 @@ class ScaffoldPage:
     show_theme_toggle: bool = True
     show_print_selector: bool = True
     include_scripts: bool = True
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
     partial_template: str = "folio/patterns/scaffold.html"
 
     def __post_init__(self) -> None:
@@ -67,6 +72,8 @@ class ScaffoldPage:
         require_non_empty(self.home_aria_label, "ScaffoldPage.home_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, "ScaffoldPage.extensions")
+        validate_author(self.author, "ScaffoldPage.author")
         if not self.variants and not self.body_html.strip():
             raise ValueError("ScaffoldPage requires either non-empty body_html or variants")
         seen_keys: set[str] = set()
@@ -79,9 +86,7 @@ class ScaffoldPage:
     @property
     def include_mermaid(self) -> bool:
         """True when the body or any variant holds a Mermaid diagram."""
-        if self.variants:
-            return any(html_has_mermaid(v.body_html) for v in self.variants)
-        return html_has_mermaid(self.body_html)
+        return html_has_mermaid(self.body_html) or any(html_has_mermaid(v.body_html) for v in self.variants)
 
     @property
     def wrap_page_shell(self) -> bool:
@@ -264,6 +269,8 @@ def scaffold_html(
     theme: ThemeMode = "light",
     static_prefix: str = "assets/",
     include_extensions: bool = True,
+    extensions: tuple[str, ...] = (),
+    author: Author = "owner",
 ) -> str:
     """Compile semantic body HTML (and optional variants) into a complete SK Design System page."""
     validated_slug = validate_slug(slug)
@@ -315,6 +322,8 @@ def scaffold_html(
             data_json=data_json,
             theme=theme,
             home_aria_label=resolved_title,
+            extensions=extensions,
+            author=author,
         )
     else:
         body = (
@@ -333,6 +342,8 @@ def scaffold_html(
             data_json=data_json,
             theme=theme,
             home_aria_label=resolved_title,
+            extensions=extensions,
+            author=author,
         )
 
     return render_static(page, static_prefix=static_prefix, include_extensions=include_extensions)

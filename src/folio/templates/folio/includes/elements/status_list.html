@@ -1,0 +1,26 @@
+<div class="sk-status-list" role="group" aria-label="{{ status_list.aria_label }}">
+  {% for group in status_list.groups %}
+    <section class="sk-status-group is-{{ group.key }}" aria-labelledby="status-group-{{ group.key }}">
+      <h3 id="status-group-{{ group.key }}" class="sk-status-group-title">{{ group.label }} <span class="sk-status-count">{{ group.items|length }}</span></h3>
+      {% if group.items %}
+        <ul class="sk-status-items">
+          {% for item in group.items %}
+            <li class="sk-status-item">
+              <div class="sk-status-main">
+                {% if item.href %}<a class="sk-status-title" href="{{ item.href }}">{{ item.title }}</a>{% else %}<span class="sk-status-title">{{ item.title }}</span>{% endif %}
+                {% if item.detail %}<span class="sk-status-detail">{{ item.detail }}</span>{% endif %}
+              </div>
+              <div class="sk-status-side">
+                {% if item.meta %}<span class="sk-status-meta">{{ item.meta }}</span>{% endif %}
+                <span class="status status-{{ item.status_role }}">{{ item.status_label }}</span>
+                {% if item.drawer_id %}<button type="button" class="btn btn-sm btn-outline-secondary" data-folio-dialog="{{ item.drawer_id }}" aria-controls="{{ item.drawer_id }}" aria-haspopup="dialog" aria-label="Details for {{ item.title }}">Details</button>{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="sk-status-empty">{{ group.empty_text }}</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>

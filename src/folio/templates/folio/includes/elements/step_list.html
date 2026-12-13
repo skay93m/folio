@@ -1,0 +1,9 @@
+<ol class="sk-steps">
+  {% for step in steps %}
+    <li class="sk-step">
+      <span class="sk-step-lead">{{ step.lead }}</span>
+      <span class="sk-step-text">{{ step.text }}</span>
+      {% if step.href %}<a class="sk-step-link" href="{{ step.href }}">{{ step.link_label }} <span aria-hidden="true">&rarr;</span></a>{% endif %}
+    </li>
+  {% endfor %}
+</ol>

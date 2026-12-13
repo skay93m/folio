@@ -69,6 +69,9 @@
   if (requestedTheme === "light" || requestedTheme === "dark") {
     root.dataset.bsTheme = requestedTheme;
   }
+  // Pages that follow the visitor's theme store the explicit toggle choice; fixed-theme pages (gallery,
+  // prototypes) keep the ?theme= query string instead.
+  var followsSystemTheme = root.dataset.themeSource === "system";
   if (!root.dataset.printMode) {
     root.dataset.printMode = "colour";
   }
@@ -97,10 +100,18 @@
       var nextTheme = root.dataset.bsTheme === "dark" ? "light" : "dark";
       root.dataset.bsTheme = nextTheme;
       syncThemeButton();
-      var nextUrl = new URL(window.location.href);
-      if (nextUrl.searchParams.has("theme") || nextUrl.searchParams.has("page")) {
-        nextUrl.searchParams.set("theme", nextTheme);
-        window.history.replaceState(null, "", nextUrl.toString());
+      if (followsSystemTheme) {
+        try {
+          window.localStorage.setItem("folio-theme", nextTheme);
+        } catch (err) {
+          // Storage can be blocked; the toggle still applies for this visit.
+        }
+      } else {
+        var nextUrl = new URL(window.location.href);
+        if (nextUrl.searchParams.has("theme") || nextUrl.searchParams.has("page")) {
+          nextUrl.searchParams.set("theme", nextTheme);
+          window.history.replaceState(null, "", nextUrl.toString());
+        }
       }
       if (typeof window.folioDrawTrend === "function") {
         window.folioDrawTrend();
@@ -886,6 +897,40 @@
     });
     themeObserver.observe(root, { attributes: true, attributeFilter: ["data-bs-theme"] });
   }
+
+  // 12a. Login consent gate: the submit control is never disabled. The checkbox is required, so native
+  // validation blocks submission; the hint appears when the box is missing and clears once it is ticked.
+  document.querySelectorAll("[data-folio-consent-form]").forEach(function (form) {
+    var box = form.querySelector("[data-folio-consent]");
+    var submit = form.querySelector("[data-folio-consent-submit]");
+    var hint = form.querySelector("[data-folio-consent-hint]");
+    if (!box || !submit || !hint) return;
+    box.addEventListener("invalid", function () {
+      hint.hidden = false;
+      submit.setAttribute("aria-describedby", hint.id);
+    });
+    box.addEventListener("change", function () {
+      if (box.checked) {
+        hint.hidden = true;
+        submit.removeAttribute("aria-describedby");
+      }
+    });
+  });
+
+  // 12b. App shell user menu closes on outside click and on Escape
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll(".sk-user-menu[open]").forEach(function (menu) {
+      if (!menu.contains(event.target)) menu.removeAttribute("open");
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".sk-user-menu[open]").forEach(function (menu) {
+      menu.removeAttribute("open");
+      var trigger = menu.querySelector("summary");
+      if (trigger) trigger.focus();
+    });
+  });
 
   // 12. Declarative prototype ?variant= switcher pill and keyboard navigation
   var variantSwitcher = document.querySelector("[data-folio-variant-switcher]");

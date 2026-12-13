@@ -1,0 +1,26 @@
+<div class="sk-app-bar">
+  <a class="sk-app-brand" href="{{ shell.home_href }}"><span class="sk-app-mark" aria-hidden="true">sk</span>{{ shell.product_name }}</a>
+  <nav class="sk-app-nav" aria-label="{{ shell.nav_aria_label }}">
+    {% for item in shell.nav %}
+      <a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+    {% endfor %}
+  </nav>
+  {% if show_theme_toggle %}<button type="button" class="sk-theme-toggle" id="theme-toggle">Dark theme</button>{% endif %}
+  <details class="sk-user-menu">
+    <summary class="sk-user-menu-trigger" aria-label="{{ shell.user.menu_label }}: {{ shell.user.name }}">
+      <span class="sk-user-initial" aria-hidden="true">{{ shell.user.name|slice:":1"|upper }}</span>
+      <span class="sk-user-name">{{ shell.user.name }}</span>
+    </summary>
+    <div class="sk-user-menu-panel">
+      <p class="sk-user-menu-who">
+        <span class="sk-user-menu-name">{{ shell.user.name }}</span>
+        {% if shell.user.detail %}<span class="sk-user-menu-detail">{{ shell.user.detail }}</span>{% endif %}
+      </p>
+      {% if shell.user.items %}
+        <ul class="sk-user-menu-links">
+          {% for item in shell.user.items %}<li><a href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </details>
+</div>

@@ -1,0 +1,9 @@
+<div class="sk-kpi-strip" role="group" aria-label="{{ strip.aria_label }}">
+  {% for item in strip.items %}
+    <div class="sk-kpi-card is-{{ item.accent }}">
+      <span class="sk-kpi-label">{{ item.label }}</span>
+      <span class="sk-kpi-value">{{ item.value }}</span>
+      {% if item.note %}<span class="sk-kpi-note">{{ item.note }}</span>{% endif %}
+    </div>
+  {% endfor %}
+</div>

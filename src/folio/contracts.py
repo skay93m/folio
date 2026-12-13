@@ -9,10 +9,12 @@ from typing import Any, Literal
 ThemeMode = Literal["light", "dark"]
 PrintMode = Literal["colour", "greyscale", "black-white"]
 SemanticRole = Literal["success", "warning", "error", "info", "neutral"]
+Author = Literal["owner", "agent"]
 
 VALID_THEMES: frozenset[str] = frozenset({"light", "dark"})
 VALID_PRINT_MODES: frozenset[str] = frozenset({"colour", "greyscale", "black-white"})
 VALID_SEMANTIC_ROLES: frozenset[str] = frozenset({"success", "warning", "error", "info", "neutral"})
+VALID_AUTHORS: frozenset[str] = frozenset({"owner", "agent"})
 
 _MERMAID_MARKER_RE = re.compile(
     r'class\s*=\s*["\'][^"\']*\b(?:mermaid|language-mermaid|sk-mermaid)\b',
@@ -57,6 +59,28 @@ def html_has_mermaid(html: str) -> bool:
     return isinstance(html, str) and _MERMAID_MARKER_RE.search(html) is not None
 
 
+def validate_extensions(extensions: tuple[str, ...], field_name: str = "extensions") -> tuple[str, ...]:
+    """Validate that every named extension stylesheet ships with Folio and none repeats."""
+    from folio.assets import extension_stylesheet_names
+
+    if isinstance(extensions, str):
+        raise TypeError(f"{field_name} must be a tuple of names, not a single str")
+    known = {name.removesuffix(".css") for name in extension_stylesheet_names()}
+    for name in extensions:
+        if name not in known:
+            raise ValueError(f"{field_name} names unknown extension {name!r}; available: {sorted(known)}")
+    if len(set(extensions)) != len(extensions):
+        raise ValueError(f"{field_name} must not repeat an extension")
+    return extensions
+
+
+def validate_author(author: str, field_name: str = "author") -> Author:
+    """Validate that the page author is 'owner' or 'agent'."""
+    if author not in VALID_AUTHORS:
+        raise ValueError(f"{field_name} must be one of {sorted(VALID_AUTHORS)}, got {author!r}")
+    return author  # type: ignore[return-value]
+
+
 def validate_theme(theme: str) -> ThemeMode:
     """Validate that theme is 'light' or 'dark'."""
     if theme not in VALID_THEMES:
@@ -76,6 +100,31 @@ def validate_semantic_role(role: str, field_name: str = "status_role") -> Semant
     if role not in VALID_SEMANTIC_ROLES:
         raise ValueError(f"{field_name} must be a valid semantic role {sorted(VALID_SEMANTIC_ROLES)}, got {role!r}")
     return role  # type: ignore[return-value]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueRequest:
+    """Typed request for a catalogue element that does not exist yet.
+
+    Agents prototype only with the elements the catalogue already holds. When
+    one is missing they file this record instead of writing HTML or CSS. Folio
+    defines and validates the record (and exports its JSON schema); the
+    consuming repository stores the filled records, for example as one JSON
+    file per request, because requests name that repository's own screens.
+    """
+
+    name: str
+    summary: str
+    needed_for: str
+    closest_existing: str = ""
+    sketch: str = ""
+    requested_by: Author = "agent"
+
+    def __post_init__(self) -> None:
+        require_sentence_case(self.name, "CatalogueRequest.name")
+        require_non_empty(self.summary, "CatalogueRequest.summary")
+        require_non_empty(self.needed_for, "CatalogueRequest.needed_for")
+        validate_author(self.requested_by, "CatalogueRequest.requested_by")
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,10 +210,29 @@ class PageShell:
     default for its own pages by declaring the field itself. ``partial_template``
     has no default because every page must name its pattern partial.
 
-    ``include_mermaid`` is the explicit Mermaid trigger: a page whose content
-    can contain a Mermaid diagram reports ``True`` and the renderer then loads
-    the Mermaid runtime. Callers may still force the decision per render with
-    ``extra_context={"has_mermaid": ...}``.
+    ``include_mermaid`` is the authoritative Mermaid trigger: a page whose
+    content can contain a Mermaid diagram reports ``True`` and the renderer
+    then loads the Mermaid runtime; a page that reports ``False`` or does not
+    declare it never loads it. Callers may still force the decision per render
+    with ``extra_context={"has_mermaid": ...}``.
+
+    ``extensions`` names the opt-in extension stylesheets the page loads (for
+    example ``("kakeibo",)``); the default is none. ``author`` records who
+    wrote the page, ``owner`` or ``agent``; the verifier holds ``agent`` pages
+    to the typed-contract rule and rejects raw ``body_html`` in them.
+
+    ``wordmark`` and ``notes_href`` feed the public header (stage 1 shell): the
+    wordmark text beside the logo mark, and the Notes link, shown when set.
+
+    ``app_shell`` carries an ``AppShell`` for internal-app screens; the header
+    then renders the app navigation and user menu in place of the gallery header.
+
+    ``follow_system_theme`` opts a page into the public-site theme behaviour: a
+    short inline script sets the theme before first paint from the visitor's
+    stored choice, else ``prefers-color-scheme``, else the page's own ``theme``,
+    and the toggle then stores the explicit choice in ``localStorage``. Pages
+    that leave it off (the gallery, prototypes) keep a fixed theme and the
+    ``?theme=`` query string, which the verifier relies on.
     """
 
     partial_template: str
@@ -191,6 +259,12 @@ class PageShell:
     footer_source_label: str = "open source"
     is_stage1_shell: bool = False
     include_mermaid: bool = False
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+    follow_system_theme: bool = False
+    app_shell: Any = None
+    wordmark: str = ""
+    notes_href: str = ""
     data_json: Any = None
     study_markdown: str = ""
 
@@ -221,6 +295,9 @@ class Launchpad:
     header_actions: tuple[HeaderAction, ...] = ()
     dialogs: tuple[Dialog, ...] = ()
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "launchpad"
     partial_template: str = "folio/patterns/launchpad.html"
 
@@ -230,6 +307,8 @@ class Launchpad:
         require_non_empty(self.home_aria_label, "Launchpad.home_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.cards:
             raise ValueError("Launchpad.cards must contain at least one card")
         if self.layout not in {"default", "two-door"}:
@@ -247,6 +326,105 @@ class Launchpad:
             raise ValueError("Launchpad header action references an unknown dialog")
 
 
+ContentKind = Literal["Note", "Essay"]
+VALID_CONTENT_KINDS: frozenset[str] = frozenset({"Note", "Essay"})
+CAPTION_MAX_LENGTH = 200
+
+
+def require_one_line(value: str, field_name: str, *, max_length: int = CAPTION_MAX_LENGTH) -> str:
+    """Require a non-empty single-line string of bounded length, as index captions are."""
+    require_non_empty(value, field_name)
+    if "\n" in value or "\r" in value:
+        raise ValueError(f"{field_name} must be a single line")
+    if len(value) > max_length:
+        raise ValueError(f"{field_name} must be at most {max_length} characters, got {len(value)}")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class Eyebrow:
+    """Small mono label, optionally numbered, that sits above a heading."""
+
+    label: str
+    number: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.label, "Eyebrow.label")
+        if self.number and not re.fullmatch(r"\d{1,2}", self.number):
+            raise ValueError(f"Eyebrow.number must be one or two digits, got {self.number!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class IndexRow:
+    """Index row: a linked title over a one-line caption, with optional mono metadata."""
+
+    title: str
+    caption: str
+    href: str
+    meta: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.title, "IndexRow.title")
+        require_one_line(self.caption, "IndexRow.caption")
+        require_non_empty(self.href, "IndexRow.href")
+        forbid_faux_serif_tags(self.caption, "IndexRow.caption")
+
+
+@dataclass(frozen=True, slots=True)
+class StepItem:
+    """Step in a numbered list: a bold lead, its text and an optional arrow link."""
+
+    lead: str
+    text: str
+    href: str = ""
+    link_label: str = "Open"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.lead, "StepItem.lead")
+        require_non_empty(self.text, "StepItem.text")
+        if self.href:
+            require_non_empty(self.link_label, "StepItem.link_label")
+
+
+@dataclass(frozen=True, slots=True)
+class LinkCard:
+    """Typed link card: a Note or Essay label over a title and caption."""
+
+    kind: ContentKind
+    title: str
+    caption: str
+    href: str
+
+    def __post_init__(self) -> None:
+        if self.kind not in VALID_CONTENT_KINDS:
+            raise ValueError(f"LinkCard.kind must be one of {sorted(VALID_CONTENT_KINDS)}, got {self.kind!r}")
+        require_non_empty(self.title, "LinkCard.title")
+        require_one_line(self.caption, "LinkCard.caption")
+        require_non_empty(self.href, "LinkCard.href")
+
+
+@dataclass(frozen=True, slots=True)
+class Band:
+    """Hairline-divided band: numbered mono eyebrow and heading beside running text."""
+
+    id: str
+    number: str
+    label: str
+    heading: str
+    paragraphs: tuple[str, ...] = ()
+
+    @property
+    def eyebrow(self) -> Eyebrow:
+        return Eyebrow(label=self.label, number=self.number)
+
+    def __post_init__(self) -> None:
+        require_html_id(self.id)
+        require_sentence_case(self.heading, "Band.heading")
+        Eyebrow(label=self.label, number=self.number)
+        for idx, para in enumerate(self.paragraphs):
+            forbid_faux_serif_tags(para, f"Band.paragraphs[{idx}]")
+
+
 @dataclass(frozen=True, slots=True)
 class HomepageNoteItem:
     """Note link listed on a single-column editorial Homepage."""
@@ -256,9 +434,22 @@ class HomepageNoteItem:
     date: str
     summary: str
     href: str
+    kind: ContentKind = "Note"
+
+    @property
+    def caption(self) -> str:
+        """Caption read by the index row and link card elements."""
+        return self.summary
+
+    @property
+    def meta(self) -> str:
+        """Mono metadata read by the index row element."""
+        return self.date
 
     def __post_init__(self) -> None:
         require_non_empty(self.slug, "HomepageNoteItem.slug")
+        if self.kind not in VALID_CONTENT_KINDS:
+            raise ValueError(f"HomepageNoteItem.kind must be one of {sorted(VALID_CONTENT_KINDS)}, got {self.kind!r}")
         require_sentence_case(self.title, "HomepageNoteItem.title")
         require_non_empty(self.date, "HomepageNoteItem.date")
         forbid_faux_serif_tags(self.summary, "HomepageNoteItem.summary")
@@ -267,7 +458,7 @@ class HomepageNoteItem:
 
 @dataclass(frozen=True, slots=True)
 class Homepage:
-    """Cardless 760px Stage 1 editorial homepage pattern."""
+    """Stage 1 editorial homepage: hairline-divided bands on a 960px container."""
 
     author_name: str
     headline: str
@@ -281,6 +472,7 @@ class Homepage:
     long_form_paragraphs: tuple[str, ...]
     socials: tuple[SocialLink, ...]
     long_form_notes: tuple[HomepageNoteItem, ...] = ()
+    now_steps: tuple[StepItem, ...] = ()
     footer_copyright: str = "© 2026 SK Design System"
     footer_note: str = "Built in public. Corrections welcome."
     footer_source_url: str = "https://github.com/skay93m/folio"
@@ -291,7 +483,7 @@ class Homepage:
     socials_aria_label: str = "Social and academic profiles"
     theme: ThemeMode = "light"
     print_mode: PrintMode = "colour"
-    show_theme_toggle: bool = False
+    show_theme_toggle: bool = True
 
     lang: str = "en-GB"
     meta_description: str = ""
@@ -300,10 +492,35 @@ class Homepage:
     citation_date: str = ""
     include_scripts: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "homepage"
     partial_template: str = "folio/patterns/homepage.html"
     body_classes: str = "sk-spatial-canvas sk-gwern-folio"
     is_stage1_shell: bool = True
+    follow_system_theme: bool = True
+    notes_href: str = "#notes"
+
+    @property
+    def wordmark(self) -> str:
+        return self.author_name
+
+    @property
+    def statement_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="About", number="01")
+
+    @property
+    def now_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="Now", number="02")
+
+    @property
+    def notes_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="Notes", number="03")
+
+    @property
+    def long_form_eyebrow(self) -> Eyebrow:
+        return Eyebrow(label="Long form", number="04")
 
     def __post_init__(self) -> None:
         require_non_empty(self.lang, "Homepage.lang")
@@ -316,6 +533,8 @@ class Homepage:
         require_non_empty(self.socials_aria_label, "Homepage.socials_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         forbid_faux_serif_tags(self.notes_intro, "Homepage.notes_intro")
         for idx, para in enumerate(self.statement_paragraphs):
             forbid_faux_serif_tags(para, f"Homepage.statement_paragraphs[{idx}]")
@@ -336,6 +555,257 @@ class ProvenanceEntry:
     def __post_init__(self) -> None:
         require_non_empty(self.summary, "ProvenanceEntry.summary")
         forbid_faux_serif_tags(self.detail, "ProvenanceEntry.detail")
+
+
+@dataclass(frozen=True, slots=True)
+class NavItem:
+    """Navigation link in the app shell or a login help list."""
+
+    label: str
+    href: str
+    current: bool = False
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.label, "NavItem.label")
+        require_non_empty(self.href, "NavItem.href")
+
+
+@dataclass(frozen=True, slots=True)
+class UserMenu:
+    """Signed-in user menu: the person's name, an optional detail line and account links."""
+
+    name: str
+    detail: str = ""
+    items: tuple[NavItem, ...] = ()
+    menu_label: str = "Account"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.name, "UserMenu.name")
+        require_non_empty(self.menu_label, "UserMenu.menu_label")
+
+
+@dataclass(frozen=True, slots=True)
+class AppShell:
+    """Internal-app chrome: product name, primary navigation and user menu."""
+
+    product_name: str
+    nav: tuple[NavItem, ...]
+    user: UserMenu
+    home_href: str = "/"
+    nav_aria_label: str = "Primary"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.product_name, "AppShell.product_name")
+        require_non_empty(self.home_href, "AppShell.home_href")
+        require_non_empty(self.nav_aria_label, "AppShell.nav_aria_label")
+        if not self.nav:
+            raise ValueError("AppShell.nav must contain at least one item")
+        if sum(1 for item in self.nav if item.current) > 1:
+            raise ValueError("AppShell.nav may mark at most one item as current")
+
+
+@dataclass(frozen=True, slots=True)
+class ConsentGate:
+    """Consent statement the person must accept before the login form can be submitted."""
+
+    statement: str
+    checkbox_label: str
+    policy_label: str = ""
+    policy_href: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.statement, "ConsentGate.statement")
+        require_non_empty(self.checkbox_label, "ConsentGate.checkbox_label")
+        if bool(self.policy_label) != bool(self.policy_href):
+            raise ValueError("ConsentGate.policy_label and policy_href must be given together")
+
+
+@dataclass(frozen=True, slots=True)
+class LoginScreen:
+    """Login screen with a consent gate. Folio renders the form; the consuming application owns authentication."""
+
+    title: str
+    intro: str
+    consent: ConsentGate
+    product_name: str = "SK Design System"
+    action: str = ""
+    method: Literal["post", "get"] = "post"
+    identifier_label: str = "Email address"
+    identifier_name: str = "identifier"
+    identifier_type: Literal["email", "text"] = "email"
+    password_label: str = "Password"
+    submit_label: str = "Sign in"
+    error: str = ""
+    help_links: tuple[NavItem, ...] = ()
+    home_href: str = "/"
+    home_aria_label: str = "SK launchpad"
+    theme: ThemeMode = "light"
+    print_mode: PrintMode = "colour"
+    show_theme_toggle: bool = True
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
+    pattern_key: str = "login"
+    partial_template: str = "folio/patterns/login.html"
+
+    def __post_init__(self) -> None:
+        require_sentence_case(self.title, "LoginScreen.title")
+        require_non_empty(self.intro, "LoginScreen.intro")
+        require_non_empty(self.identifier_label, "LoginScreen.identifier_label")
+        require_html_id(self.identifier_name)
+        require_non_empty(self.password_label, "LoginScreen.password_label")
+        require_non_empty(self.submit_label, "LoginScreen.submit_label")
+        if self.method not in {"post", "get"}:
+            raise ValueError("LoginScreen.method must be post or get")
+        if self.identifier_type not in {"email", "text"}:
+            raise ValueError("LoginScreen.identifier_type must be email or text")
+        validate_theme(self.theme)
+        validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, "LoginScreen.extensions")
+        validate_author(self.author, "LoginScreen.author")
+
+
+KpiAccent = Literal["ink", "blue", "green", "coral", "gold"]
+VALID_KPI_ACCENTS: frozenset[str] = frozenset({"ink", "blue", "green", "coral", "gold"})
+
+
+@dataclass(frozen=True, slots=True)
+class KpiItem:
+    """One figure in a KPI strip: a label, a value and an optional note."""
+
+    label: str
+    value: str
+    note: str = ""
+    accent: KpiAccent = "ink"
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.label, "KpiItem.label")
+        require_non_empty(self.value, "KpiItem.value")
+        if self.accent not in VALID_KPI_ACCENTS:
+            raise ValueError(f"KpiItem.accent must be one of {sorted(VALID_KPI_ACCENTS)}, got {self.accent!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class KpiStrip:
+    """Row of up to six KPI figures, lifted from the kakeibo extension into core."""
+
+    aria_label: str
+    items: tuple[KpiItem, ...]
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.aria_label, "KpiStrip.aria_label")
+        if not 1 <= len(self.items) <= 6:
+            raise ValueError("KpiStrip.items must contain between one and six items")
+
+
+@dataclass(frozen=True, slots=True)
+class Drawer:
+    """The one shared side drawer: a native dialog docked to the right edge, opened by data-folio-dialog."""
+
+    id: str
+    title: str
+    template_name: str
+
+    def __post_init__(self) -> None:
+        require_html_id(self.id)
+        require_sentence_case(self.title, "Drawer.title")
+        require_non_empty(self.template_name, "Drawer.template_name")
+
+
+StatusGroupKey = Literal["active", "parked", "finished"]
+STATUS_GROUP_ORDER: tuple[str, ...] = ("active", "parked", "finished")
+
+
+@dataclass(frozen=True, slots=True)
+class StatusItem:
+    """Row in a grouped status list: a title, a status badge and optional detail and drawer trigger."""
+
+    title: str
+    status_label: str
+    status_role: SemanticRole = "neutral"
+    detail: str = ""
+    meta: str = ""
+    href: str = ""
+    drawer_id: str = ""
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.title, "StatusItem.title")
+        require_non_empty(self.status_label, "StatusItem.status_label")
+        validate_semantic_role(self.status_role, "StatusItem.status_role")
+        if self.drawer_id:
+            require_html_id(self.drawer_id)
+
+
+@dataclass(frozen=True, slots=True)
+class StatusGroup:
+    """One group of a status list: active, parked or finished."""
+
+    key: StatusGroupKey
+    label: str
+    items: tuple[StatusItem, ...] = ()
+    empty_text: str = "Nothing here."
+
+    def __post_init__(self) -> None:
+        if self.key not in STATUS_GROUP_ORDER:
+            raise ValueError(f"StatusGroup.key must be one of {list(STATUS_GROUP_ORDER)}, got {self.key!r}")
+        require_sentence_case(self.label, "StatusGroup.label")
+        require_non_empty(self.empty_text, "StatusGroup.empty_text")
+
+
+@dataclass(frozen=True, slots=True)
+class StatusList:
+    """Items grouped as active, parked and finished, always in that order."""
+
+    aria_label: str
+    groups: tuple[StatusGroup, ...]
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.aria_label, "StatusList.aria_label")
+        keys = [group.key for group in self.groups]
+        if not keys:
+            raise ValueError("StatusList.groups must contain at least one group")
+        if len(set(keys)) != len(keys):
+            raise ValueError("StatusList.groups must not repeat a group key")
+        if keys != [key for key in STATUS_GROUP_ORDER if key in keys]:
+            raise ValueError("StatusList.groups must be ordered active, parked, finished")
+
+
+@dataclass(frozen=True, slots=True)
+class AppScreen:
+    """Internal-app screen: app shell, KPI strip, grouped status list and one shared drawer."""
+
+    eyebrow: str
+    title: str
+    intro: str
+    shell: AppShell
+    kpis: KpiStrip
+    status_list: StatusList
+    drawer: Drawer
+    home_href: str = "/"
+    home_aria_label: str = "SK launchpad"
+    theme: ThemeMode = "light"
+    print_mode: PrintMode = "colour"
+    show_theme_toggle: bool = True
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
+    pattern_key: str = "app"
+    partial_template: str = "folio/patterns/app_screen.html"
+
+    @property
+    def app_shell(self) -> AppShell:
+        return self.shell
+
+    def __post_init__(self) -> None:
+        require_sentence_case(self.title, "AppScreen.title")
+        require_non_empty(self.intro, "AppScreen.intro")
+        validate_theme(self.theme)
+        validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, "AppScreen.extensions")
+        validate_author(self.author, "AppScreen.author")
+        drawer_ids = {item.drawer_id for group in self.status_list.groups for item in group.items if item.drawer_id}
+        if drawer_ids - {self.drawer.id}:
+            raise ValueError("AppScreen status items may only open the screen's own drawer")
 
 
 @dataclass(frozen=True, slots=True)
@@ -427,6 +897,9 @@ class Reading:
     citation_date: str = ""
     include_scripts: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "reading"
     partial_template: str = "folio/patterns/reading.html"
     study_markdown: str = ""
@@ -439,6 +912,20 @@ class Reading:
 
     @property
     def is_stage1_shell(self) -> bool:
+        return self.standalone_header
+
+    @property
+    def wordmark(self) -> str:
+        return self.title
+
+    @property
+    def notes_href(self) -> str:
+        """Public notes link back to the notes band on the home page."""
+        return f"{self.home_href}#notes" if self.standalone_header else ""
+
+    @property
+    def follow_system_theme(self) -> bool:
+        """Standalone public notes follow the visitor's theme; gallery readings keep a fixed theme."""
         return self.standalone_header
 
     @property
@@ -468,6 +955,8 @@ class Reading:
         require_non_empty(self.margin_aria_label, "Reading.margin_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.sections and not self.body_html.strip() and not self.study_markdown.strip():
             raise ValueError("Reading requires sections, body_html or study_markdown")
 
@@ -553,6 +1042,9 @@ class Dashboard:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "dashboard"
     partial_template: str = "folio/patterns/dashboard.html"
 
@@ -572,6 +1064,8 @@ class Dashboard:
         require_non_empty(self.period_aria_label, "Dashboard.period_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.periods:
             raise ValueError("Dashboard.periods must contain at least one TrendSeries")
 
@@ -657,6 +1151,9 @@ class SearchIndex:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "search"
     partial_template: str = "folio/patterns/search.html"
 
@@ -671,6 +1168,8 @@ class SearchIndex:
         require_non_empty(self.modes_aria_label, "SearchIndex.modes_aria_label")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if self.selected_mode not in self.modes:
             raise ValueError("SearchIndex.selected_mode must be present in modes")
 
@@ -733,6 +1232,9 @@ class WorkJournal:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "work"
     partial_template: str = "folio/patterns/work_journal.html"
 
@@ -748,6 +1250,8 @@ class WorkJournal:
         require_non_empty(self.preview_notice, "WorkJournal.preview_notice")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         for label, role in self.status_badges:
             require_non_empty(label, "WorkJournal.status_badges label")
             validate_semantic_role(role, "WorkJournal.status_badges role")
@@ -817,6 +1321,9 @@ class WorkQueue:
     print_mode: PrintMode = "colour"
     show_theme_toggle: bool = True
 
+    extensions: tuple[str, ...] = ()
+    author: Author = "owner"
+
     pattern_key: str = "queue"
     partial_template: str = "folio/patterns/work_queue.html"
 
@@ -858,5 +1365,7 @@ class WorkQueue:
         require_non_empty(self.table_caption, "WorkQueue.table_caption")
         validate_theme(self.theme)
         validate_print_mode(self.print_mode)
+        validate_extensions(self.extensions, f"{type(self).__name__}.extensions")
+        validate_author(self.author, f"{type(self).__name__}.author")
         if not self.categories:
             raise ValueError("WorkQueue.categories must contain at least one category")

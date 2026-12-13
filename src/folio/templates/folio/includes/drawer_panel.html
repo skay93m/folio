@@ -1,0 +1,9 @@
+<dialog class="sk-dialog sk-drawer" id="{{ drawer.id }}" aria-labelledby="{{ drawer.id }}-title">
+  <div class="sk-drawer-head">
+    <h2 id="{{ drawer.id }}-title">{{ drawer.title }}</h2>
+    <form method="dialog">
+      <button class="btn btn-sm btn-outline-secondary" aria-label="Close {{ drawer.title }}" autofocus>Close</button>
+    </form>
+  </div>
+  <div class="sk-drawer-body">{% include drawer.template_name %}</div>
+</dialog>

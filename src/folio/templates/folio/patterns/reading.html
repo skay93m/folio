@@ -43,7 +43,7 @@
       </div>
     {% endif %}
 
-    {% if page.body_html %}<div class="sk-reading-body">{{ page.body_html|safe }}</div>{% endif %}
+    {% if page.body_html %}<!-- folio-raw:body_html --><div class="sk-reading-body">{{ page.body_html|safe }}</div>{% endif %}
     {% include "folio/includes/study_blocks.html" %}
 
     {% for sec in page.sections %}

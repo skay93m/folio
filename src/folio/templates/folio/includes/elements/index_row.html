@@ -1,0 +1,13 @@
+<ul class="sk-index-list">
+  {% for row in rows %}
+    <li>
+      <a class="sk-index-row" href="{{ row.href }}">
+        <span class="sk-index-head">
+          <span class="sk-index-title">{{ row.title }}</span>
+          {% if row.meta %}<span class="sk-index-meta">{{ row.meta }}</span>{% endif %}
+        </span>
+        <span class="sk-index-caption">{{ row.caption }}</span>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

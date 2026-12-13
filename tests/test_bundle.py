@@ -82,7 +82,7 @@ def test_build_release_writes_deterministic_manifest_and_assets(tmp_path: Path):
     assert "page-shell" in class_index["layout_primitives"]
 
 
-def test_build_release_bundles_extensions_css_deterministically(tmp_path: Path):
+def test_build_release_bundles_core_css_only_and_ships_extensions_separately(tmp_path: Path):
     from folio.bundle import STATIC_SOURCE_DIR
 
     ext_css = STATIC_SOURCE_DIR / "css" / "extensions" / "kakeibo.css"
@@ -108,8 +108,11 @@ def test_build_release_bundles_extensions_css_deterministically(tmp_path: Path):
     assert bundled_css_1 == bundled_css_2
     core_css = (STATIC_SOURCE_DIR / "css" / "sk-design-system.css").read_text(encoding="utf-8")
     assert bundled_css_1.startswith(core_css.rstrip())
-    assert ext_text.strip() in bundled_css_1
-    assert bundled_css_1.index("--sk-paper") < bundled_css_1.index(".kakeibo-shell")
+    assert bundled_css_1 == core_css.rstrip() + "\n"
+    assert ext_text.strip() not in bundled_css_1
+    assert ".kakeibo-shell" not in bundled_css_1
+    shipped = out1 / "assets" / "css" / "extensions" / "kakeibo.css"
+    assert shipped.read_text(encoding="utf-8") == ext_text
 
     manifest = json.loads((out1 / "manifest.json").read_text(encoding="utf-8"))
     assert "assets/css/extensions/kakeibo.css" in manifest["assets"]
@@ -165,3 +168,22 @@ def test_build_release_preserves_existing_prototype_html_files(tmp_path: Path):
     assert proto_b.read_text(encoding="utf-8") == "<!doctype html><html><body>Custom prototype</body></html>"
     assert not stale_other.exists()
     assert (out / "manifest.json").read_bytes() == (baseline / "manifest.json").read_bytes()
+
+
+def test_page_opting_into_extension_links_it_once_without_duplicated_rules(tmp_path: Path):
+    import dataclasses
+
+    from folio.fixtures import build_launchpad
+    from folio.renderer import render_static
+
+    out = tmp_path / "dist-ext-once"
+    build_release(out, version="v0.2.0", git_sha="oncesha")
+    core_bundled = (out / "assets" / "css" / "sk-design-system.css").read_text(encoding="utf-8")
+    assert ".kakeibo-shell" not in core_bundled
+
+    opted = dataclasses.replace(build_launchpad(), extensions=("kakeibo",))
+    html = render_static(opted, static_prefix="assets/")
+    assert html.count("assets/css/extensions/kakeibo.css") == 1
+    assert (out / "assets" / "css" / "extensions" / "kakeibo.css").is_file()
+    plain = render_static(build_launchpad(), static_prefix="assets/")
+    assert "extensions/kakeibo.css" not in plain

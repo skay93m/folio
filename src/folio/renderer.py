@@ -11,7 +11,7 @@ from django.http import HttpRequest, HttpResponse
 from django.template.loader import render_to_string
 
 from folio.assets import extension_stylesheet_urls
-from folio.contracts import MERMAID_ENTRY_ID, PageShell, html_has_mermaid
+from folio.contracts import PageShell
 
 
 def ensure_django_setup() -> None:
@@ -47,9 +47,9 @@ def ensure_django_setup() -> None:
 def _resolve_asset_urls(
     static_prefix: str | None = None,
     *,
-    include_extensions: bool = True,
+    extensions: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    extension_css = extension_stylesheet_urls(static_prefix) if include_extensions else ()
+    extension_css = extension_stylesheet_urls(static_prefix, extensions=extensions)
     if static_prefix is None:
         try:
             from django.templatetags.static import static
@@ -77,44 +77,18 @@ def _resolve_asset_urls(
     }
 
 
-def _legacy_mermaid_scan(page: Any, study_blocks: Any) -> bool:
-    """Scan page content for Mermaid when the explicit ``include_mermaid`` trigger is false or absent.
-
-    Downstream dataclasses outside Folio never declare the trigger, and a page may
-    declare it ``False`` while still carrying a diagram in ``body_html``; both rely on this scan.
-    """
-    if any(getattr(block, "kind", "") == "mermaid" for block in study_blocks):
-        return True
-    if html_has_mermaid(getattr(page, "body_html", "")):
-        return True
-    if any(html_has_mermaid(getattr(v, "body_html", "")) for v in getattr(page, "variants", None) or ()):
-        return True
-    rendered_entry = getattr(page, "rendered_entry", None)
-    if rendered_entry is not None and getattr(rendered_entry.entry, "id", "") == MERMAID_ENTRY_ID:
-        return True
-    return any(
-        getattr(item.entry, "id", "") == MERMAID_ENTRY_ID
-        for group in getattr(page, "groups", None) or ()
-        for item in getattr(group, "entries", ())
-    )
-
-
 def _page_has_mermaid(
-    page: Any,
     shell: PageShell,
-    context: dict[str, Any],
     extra_context: dict[str, Any] | None,
 ) -> bool:
-    """Decide whether to load Mermaid: caller override, then the page trigger, then the legacy scan.
+    """Decide whether to load Mermaid: a caller override, otherwise the page's own trigger.
 
-    The trigger is additive: ``include_mermaid = False`` never suppresses the scan, matching the
-    behaviour before ``PageShell``. Making the trigger authoritative is a follow-up (ADR 0020 amendment).
+    ``include_mermaid`` is authoritative. Page types that do not declare it never load
+    Mermaid; ``extra_context["has_mermaid"]`` still overrides either way.
     """
     if extra_context and "has_mermaid" in extra_context:
         return bool(extra_context["has_mermaid"])
-    if shell.include_mermaid:
-        return True
-    return _legacy_mermaid_scan(page, context.get("study_blocks", ()))
+    return shell.include_mermaid
 
 
 def _build_context(
@@ -150,6 +124,11 @@ def _build_context(
         "footer_source_url": shell.footer_source_url,
         "footer_source_label": shell.footer_source_label,
         "is_stage1_shell": shell.is_stage1_shell,
+        "author": shell.author,
+        "follow_system_theme": shell.follow_system_theme,
+        "app_shell": shell.app_shell,
+        "wordmark": shell.wordmark,
+        "notes_href": shell.notes_href,
     }
     if shell.data_json is not None:
         context["page_json_data"] = page.data_json
@@ -165,7 +144,7 @@ def _build_context(
         context["quiz_count"] = sum(1 for block in study_blocks if block.kind == "quiz")
     if extra_context:
         context.update(extra_context)
-    context["has_mermaid"] = _page_has_mermaid(page, shell, context, extra_context)
+    context["has_mermaid"] = _page_has_mermaid(shell, extra_context)
     return context
 
 
@@ -183,7 +162,7 @@ def render(
     template_name = page.partial_template if is_partial else "folio/base.html"
     context = _build_context(
         page,
-        asset_urls=_resolve_asset_urls(None),
+        asset_urls=_resolve_asset_urls(None, extensions=PageShell.of(page).extensions),
         extra_context=extra_context,
     )
     html = render_to_string(template_name, context, request=request)
@@ -198,11 +177,15 @@ def render_static(
     extra_context: dict[str, Any] | None = None,
     include_extensions: bool = True,
 ) -> str:
-    """Render a complete standalone HTML string for a typed Folio page."""
+    """Render a complete standalone HTML string for a typed Folio page.
+
+    Extension stylesheets load only for the names in ``page.extensions``;
+    ``include_extensions=False`` suppresses them even then.
+    """
     ensure_django_setup()
     resolved_assets = asset_urls or _resolve_asset_urls(
         static_prefix,
-        include_extensions=include_extensions,
+        extensions=PageShell.of(page).extensions if include_extensions else (),
     )
     context = _build_context(
         page,
